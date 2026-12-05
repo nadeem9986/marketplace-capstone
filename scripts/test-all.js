@@ -5,7 +5,7 @@ const path = require('node:path');
 
 const root = path.join(__dirname, '..');
 let failed = false;
-for (const dir of ['services/template', 'gateway']) {
+for (const dir of ['services/template', 'services/user', 'gateway']) {
   console.log(`\n=== ${dir} ===`);
   const r = spawnSync(process.execPath, ['--test'], { cwd: path.join(root, dir), stdio: 'inherit' });
   if (r.status !== 0) failed = true;
