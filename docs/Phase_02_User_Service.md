@@ -39,3 +39,7 @@ Passwords and tokens (right, wrong, tampered, expired), registration rules, dupl
 ## Known limits (on purpose, for later)
 - No email verification or password reset yet.
 - Tokens cannot be cancelled before they expire (1 hour). Deactivating an account blocks new logins but an old token still works until it expires.
+
+## Troubleshooting
+- **"EADDRINUSE" or "address already in use"**: something is already using that port. Close other terminals running `npm start` or `npm run dev` (Ctrl+C), then try again. `npm run dev` now sets every port itself, so leftover `set PORT=...` or `set SERVICE_NAME=...` values in your window no longer matter. To clear them anyway: in cmd run `set PORT=` and `set SERVICE_NAME=`; in PowerShell run `Remove-Item Env:PORT, Env:SERVICE_NAME`.
+- To run the gateway on another port: cmd `set GATEWAY_PORT=9000&& npm run dev`, PowerShell `$env:GATEWAY_PORT="9000"; npm run dev`.
