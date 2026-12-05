@@ -6,12 +6,13 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 
 const root = path.join(__dirname, '..');
+// dir: where the code is. Services that do not exist yet use the hello template.
 const services = [
-  { name: 'user-service', port: 3001 },
-  { name: 'product-service', port: 3002 },
-  { name: 'order-service', port: 3003 },
-  { name: 'payment-service', port: 3004 },
-  { name: 'analytics-support-service', port: 3005 },
+  { name: 'user-service', port: 3001, dir: 'services/user', env: { SEED_DEMO: 'true' } },
+  { name: 'product-service', port: 3002, dir: 'services/template' },
+  { name: 'order-service', port: 3003, dir: 'services/template' },
+  { name: 'payment-service', port: 3004, dir: 'services/template' },
+  { name: 'analytics-support-service', port: 3005, dir: 'services/template' },
 ];
 
 const children = [];
@@ -21,7 +22,7 @@ function run(cwd, file, env) {
 }
 
 for (const s of services) {
-  run('services/template', 'src/server.js', { SERVICE_NAME: s.name, PORT: String(s.port) });
+  run(s.dir, 'src/server.js', { SERVICE_NAME: s.name, PORT: String(s.port), ...(s.env || {}) });
 }
 run('gateway', 'src/server.js', { PORT: process.env.PORT || '8080' });
 
