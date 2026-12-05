@@ -1,0 +1,10 @@
+{
+  "name": "service-template",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hello service. Every real service starts as a copy of this.",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}
