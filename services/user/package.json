@@ -1,0 +1,13 @@
+{
+  "name": "user-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Registration, login, JWT, roles, profile, addresses, seller approval",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "mongodb": "^6.10.0"
+  }
+}
