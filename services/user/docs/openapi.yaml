@@ -1,0 +1,98 @@
+openapi: 3.0.3
+info:
+  title: User service
+  version: 0.1.0
+  description: Registration, login (JWT), roles, profile, addresses, seller approval. Through the gateway every path starts with /api/users.
+servers:
+  - url: http://localhost:8080/api/users
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: object, properties: { code: { type: string }, message: { type: string } } }
+    User:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [customer, seller, admin, support] }
+        status: { type: string, enum: [active, pending_approval, deactivated] }
+        phone: { type: string }
+        preferences: { type: object }
+        addresses: { type: array, items: { $ref: '#/components/schemas/Address' } }
+        createdAt: { type: string }
+    Address:
+      type: object
+      required: [line1, city, state, pincode]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        line1: { type: string }
+        line2: { type: string }
+        city: { type: string }
+        state: { type: string }
+        pincode: { type: string, description: 6 digits }
+  responses:
+    Error: { description: Error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+paths:
+  /health:
+    get: { summary: Health check, responses: { '200': { description: ok } } }
+  /register:
+    post:
+      summary: Create an account (customer or seller). Sellers wait for admin approval.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name, email, password], properties: { name: { type: string }, email: { type: string }, password: { type: string, minLength: 8 }, role: { type: string, enum: [customer, seller], default: customer } } } } }
+      responses:
+        '201': { description: Created }
+        '400': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /login:
+    post:
+      summary: Log in, get a JWT (1 hour). 10 attempts per minute per address.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [email, password], properties: { email: { type: string }, password: { type: string } } } } }
+      responses:
+        '200': { description: "{ token, expiresIn, user }" }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { description: SELLER_PENDING or ACCOUNT_DEACTIVATED }
+        '429': { $ref: '#/components/responses/Error' }
+  /me:
+    get: { summary: My profile, security: [{ bearer: [] }], responses: { '200': { description: "{ user }" }, '401': { $ref: '#/components/responses/Error' } } }
+    put:
+      summary: Update my name, phone, preferences (not role, status or email)
+      security: [{ bearer: [] }]
+      responses: { '200': { description: "{ user }" }, '400': { $ref: '#/components/responses/Error' } }
+  /me/addresses:
+    post: { summary: Add an address, security: [{ bearer: [] }], responses: { '201': { description: "{ address }" }, '400': { $ref: '#/components/responses/Error' } } }
+  /me/addresses/{id}:
+    delete:
+      summary: Remove an address
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '204': { description: Removed }, '404': { $ref: '#/components/responses/Error' } }
+  /users:
+    get:
+      summary: List users (admin). Filter with ?role= and ?status=
+      security: [{ bearer: [] }]
+      responses: { '200': { description: "{ users }" }, '403': { $ref: '#/components/responses/Error' } }
+  /users/{id}/status:
+    patch:
+      summary: Activate or deactivate an account (admin)
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody: { required: true, content: { application/json: { schema: { type: object, properties: { status: { type: string, enum: [active, deactivated] } } } } } }
+      responses: { '200': { description: "{ user }" }, '400': { $ref: '#/components/responses/Error' }, '403': { $ref: '#/components/responses/Error' } }
+  /sellers/{id}/approve:
+    post:
+      summary: Approve a pending seller (admin)
+      security: [{ bearer: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      responses: { '200': { description: "{ user }" }, '404': { $ref: '#/components/responses/Error' }, '409': { $ref: '#/components/responses/Error' } }
+  /verify:
+    get: { summary: Check a token. Returns userId and role., security: [{ bearer: [] }], responses: { '200': { description: "{ userId, role }" }, '401': { $ref: '#/components/responses/Error' } } }
