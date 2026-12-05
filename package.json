@@ -1,0 +1,9 @@
+{
+  "name": "marketplace-capstone",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "node scripts/dev-all.js",
+    "test": "node scripts/test-all.js"
+  }
+}
