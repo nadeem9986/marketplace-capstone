@@ -1,6 +1,6 @@
 # Marketplace (eCommerce capstone)
 
-A multi-vendor online marketplace: customers buy, sellers list products, admins manage the platform. Built for the Ramkumar JD capstone, web app first.
+A multi-vendor online marketplace: customers buy, sellers list products, admins manage the platform. web app first.
 
 Status: Phase 0 (documents). No code yet.
 
