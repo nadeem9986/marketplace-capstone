@@ -57,6 +57,11 @@ class ReportTests(unittest.TestCase):
             with open(os.path.join(d, "seller_performance.csv"), newline="") as f:
                 self.assertEqual(len(list(csv.DictReader(f))), 2)
 
+    def test_returns_reduce_revenue(self):
+        o = order(id="r", total=900, refundedAmount=300, refundStatus="partial",
+                  items=[line(status="returned"), line(productId="p2", price=600, sellerId="s2")])
+        self.assertEqual(r.compute([o])["summary"]["revenue"], 600)
+
 
 if __name__ == "__main__":
     unittest.main()
