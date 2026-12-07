@@ -54,3 +54,11 @@ test('gateway has its own /health', async () => {
   assert.strictEqual((await res.json()).service, 'gateway');
   backend.close(); gw.close();
 });
+
+test('query string on the bare prefix keeps a leading slash: /api/users?x=1 -> /?x=1', async () => {
+  const { seen, backend, gw, base } = await setup();
+  const res = await fetch(`${base}/api/users?x=1`);
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(seen[0].url, '/?x=1');
+  backend.close(); gw.close();
+});
