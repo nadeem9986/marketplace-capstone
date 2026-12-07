@@ -34,7 +34,9 @@ export default function TicketChat({ id, user }) {
     try { const r = await api(`/support/tickets/${id}/messages`, { method: 'POST', body: { text: value } }); setTicket((t) => (t.messages.some((m) => m.id === r.message.id) ? t : { ...t, messages: [...t.messages, r.message], status: t.status === 'resolved' ? 'open' : t.status })); } catch (err) { setError(err); }
   }
   async function act(what) {
-    try { const r = await api(`/support/tickets/${id}/${what}`, { method: 'POST' }); setTicket((t) => ({ ...t, ...r.ticket, messages: r.ticket.messages || t.messages })); } catch (err) { setError(err); }
+    let body;
+    if (what === 'resolve' && ticket.type === 'dispute') { const note = window.prompt('Write the resolution for this dispute'); if (!note) return; body = { note }; }
+    try { const r = await api(`/support/tickets/${id}/${what}`, { method: 'POST', body }); setTicket((t) => ({ ...t, ...r.ticket, messages: r.ticket.messages || t.messages })); } catch (err) { setError(err); }
   }
 
   if (error && !ticket) return <ErrorNote error={error} />;
@@ -46,6 +48,7 @@ export default function TicketChat({ id, user }) {
         <span className={`badge ${ticket.status}`}>{statusText[ticket.status]}</span>
         {ticket.orderId && <> · Order {ticket.orderId}</>}
         {staff && <> · Customer: {ticket.customerName}</>}
+        {ticket.type === 'dispute' && <> · <span className="badge cancelled">Dispute</span></>}
         {ticket.assignedName && <> · Handled by {ticket.assignedName}</>}
       </p>
       {staff && ticket.status !== 'resolved' && (
@@ -54,6 +57,7 @@ export default function TicketChat({ id, user }) {
           <button onClick={() => act('resolve')}>Mark resolved</button>
         </p>
       )}
+      {ticket.resolution && <p className="note-ok">Resolution: {ticket.resolution}</p>}
       <div className="messages">
         {ticket.messages.map((m) => (
           <div key={m.id} className={`msg ${m.senderRole === 'support' ? 'theirs' : 'mine'}`}>
