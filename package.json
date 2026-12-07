@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "node scripts/dev-all.js",
-    "test": "node scripts/test-all.js"
+    "test": "node scripts/test-all.js",
+    "install:web": "npm install --prefix web",
+    "web": "npm run dev --prefix web"
   }
 }
