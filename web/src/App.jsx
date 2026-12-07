@@ -1,4 +1,6 @@
 import { Support, TicketPage, AgentDashboard } from './pages/Support.jsx';
+import Admin from './pages/Admin.jsx';
+import SellerDashboard from './pages/SellerDashboard.jsx';
 import Invoice from './pages/Invoice.jsx';
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
@@ -22,7 +24,8 @@ export default function App() {
           <NavLink to="/">Shop</NavLink>
           {user && user.role === 'customer' && <><NavLink to="/wishlist">Wishlist</NavLink><NavLink to="/cart">Cart</NavLink><NavLink to="/orders">Orders</NavLink><NavLink to="/support">Help</NavLink></>}
           {user && (user.role === 'support' || user.role === 'admin') && <NavLink to="/agent">Support dashboard</NavLink>}
-          {user && user.role === 'seller' && <NavLink to="/seller/orders">Incoming orders</NavLink>}
+          {user && user.role === 'seller' && <><NavLink to="/seller/orders">Incoming orders</NavLink><NavLink to="/seller/dashboard">My sales</NavLink></>}
+          {user && user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
           {user ? (
             <>
               <span className="who">{user.name} ({user.role})</span>
@@ -46,6 +49,8 @@ export default function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:id" element={<OrderDetail />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/seller/dashboard" element={<SellerDashboard />} />
           <Route path="/support" element={<Support />} />
           <Route path="/support/:id" element={<TicketPage />} />
           <Route path="/agent" element={<AgentDashboard />} />
