@@ -37,17 +37,17 @@ Updated at the end of every phase.
 | 6.3 | Support agent dashboard, many chats | 7 | Done (live alert for new chats) | Web test, smoke-support |
 | 6.4 | Chat history | 7 | Done (kept in memory; MongoDB in Phase 10) | Ticket tests |
 | 6.5 | Tickets | 7 | Done (open, in progress, resolved, reopen) | Ticket tests |
-| 7.1 | Sales and revenue reports | 8 | todo | todo |
-| 7.2 | Seller performance | 8 | todo | todo |
-| 7.3 | Customer analytics | 8 | todo | todo |
-| 7.4 | Product analytics, low-stock alerts | 8 | todo | todo |
-| 7.5 | Order analytics | 8 | todo | todo |
-| 7.6 | Revenue dashboard with charts | 8 | todo | todo |
-| 8.1 | Admin: view, activate, deactivate users | 2, 8 | user tests (UI todo) | done (UI todo) |
-| 8.2 | Seller approval | 2, 8 | user tests, smoke | done (UI todo) |
-| 8.3 | Product moderation | 3, 8 | product tests (admin remove) | done (UI todo) |
-| 8.4 | Category management | 3, 8 | categories tests | done (UI todo) |
-| 8.5 | Platform settings: tax, shipping, commission | 8 | todo | todo |
+| 7.1 | Sales and revenue reports | 8 | Done (revenue by day, average order, commission) | analytics tests, smoke-analytics, Python report tests |
+| 7.2 | Seller performance | 8 | Done (admin table and seller own dashboard) | analytics API tests, web test |
+| 7.3 | Customer analytics | 8 | Done (sign-ups per day, most active customers) | analytics tests |
+| 7.4 | Product analytics, low-stock alerts | 8 | Done (best sellers, low-stock list, category performance) | analytics tests, web test |
+| 7.5 | Order analytics | 8 | Done (status counts, average order value, delivered rate) | analytics tests |
+| 7.6 | Revenue dashboard with charts | 8 | Done (bar charts built from plain page elements) | web test; not seen in a real browser |
+| 8.1 | Admin: view, activate, deactivate users | 2, 8 | Done (Admin, Users tab) | user tests, web test |
+| 8.2 | Seller approval | 2, 8 | Done (Admin, approve button) | user tests, web test, smoke |
+| 8.3 | Product moderation | 3, 8 | Done (Admin, Catalogue tab, remove listing) | product tests; web screen not click-tested |
+| 8.4 | Category management | 3, 8 | Done (Admin, Catalogue tab, add/delete) | categories tests; web screen not click-tested |
+| 8.5 | Platform settings: tax, shipping, commission | 8 | Done (Admin, Platform settings) | order tests, web test, smoke-analytics |
 | 8.6 | Dispute resolution | 8, 9 | todo | todo |
 | T.1 | Five microservices | 2 to 8 | one folder each | user, product, order done |
 | T.2 | MongoDB with indexes | 10 | needs a real MongoDB | untested |
