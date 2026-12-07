@@ -68,3 +68,14 @@ test('full report adds the platform commission', () => {
   const r = a.fullReport({ orders: ORDERS, users: [], products: [], categories: [], settings: { commissionPercent: 10 }, now: NOW });
   assert.strictEqual(r.sales.platformCommission, 140);
 });
+
+test('returns: returned lines drop out and partial refunds reduce revenue', () => {
+  const orders = [order({ id: 'r1', total: 900, refundedAmount: 300, refundStatus: 'partial', items: [line({ price: 300, qty: 1, status: 'returned' }), line({ productId: 'p2', price: 600, sellerId: 's2' })] })];
+  const s = a.salesReport(orders, { now: NOW });
+  assert.strictEqual(s.totalRevenue, 600);
+  assert.strictEqual(s.byDay.at(-2).revenue, 600);
+  const seller1 = a.sellerDashboard(orders, 's1', { now: NOW });
+  assert.strictEqual(seller1.sales.totalRevenue, 0);
+  const seller2 = a.sellerDashboard(orders, 's2', { now: NOW });
+  assert.strictEqual(seller2.sales.totalRevenue, 600);
+});
