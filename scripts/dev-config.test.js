@@ -28,10 +28,11 @@ test('leftover upstream URLs, Mongo and admin settings from the terminal are ign
   assert.strictEqual(kids['user-service'].env.ADMIN_EMAIL, undefined);
   assert.strictEqual(kids['user-service'].env.NODE_ENV, undefined);
   assert.strictEqual(kids['user-service'].env.SEED_DEMO, 'true');
-  assert.strictEqual(kids['product-service'].env.SEED_DEMO, undefined);
+  assert.strictEqual(kids['product-service'].env.SEED_DEMO, 'true');
+  assert.strictEqual(kids['order-service'].env.SEED_DEMO, undefined);
 });
 
-test('only the user service gets demo seeding, and GATEWAY_PORT changes the gateway only', () => {
+test('only the user and product services get demo seeding, and GATEWAY_PORT changes the gateway only', () => {
   const kids = byLabel(buildChildren({ GATEWAY_PORT: '9000' }));
   assert.strictEqual(kids['gateway'].env.PORT, '9000');
   assert.strictEqual(kids['user-service'].env.PORT, '3001');
