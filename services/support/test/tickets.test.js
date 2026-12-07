@@ -31,7 +31,7 @@ test('customers see only their own tickets; staff see all', async () => {
   assert.strictEqual((await app.call('GET', '/tickets', { token: app.tokens.cust2 })).body.tickets.length, 0);
   assert.strictEqual((await app.call('GET', `/tickets/${t.id}`, { token: app.tokens.cust2 })).status, 404);
   assert.strictEqual((await app.call('GET', '/tickets', { token: app.tokens.agent })).body.tickets.length, 1);
-  assert.strictEqual((await app.call('GET', '/tickets', { token: app.tokens.seller })).status, 403);
+  assert.strictEqual((await app.call('GET', '/tickets', { token: app.tokens.seller })).body.tickets.length, 0); // sellers see only disputes they opened
   app.close();
 });
 
