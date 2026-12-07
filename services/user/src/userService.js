@@ -124,12 +124,12 @@ function createUserService({ store, jwtSecret, tokenSeconds = 3600 }) {
   }
 
   // Used at start-up and by seed scripts. Creates a user with any role.
-  async function createInternal({ name, email, password, role }) {
+  async function createInternal({ name, email, password, role, id }) {
     const existing = await store.findByEmail(email.toLowerCase());
     if (existing) return publicUser(existing);
     return publicUser(
       await store.insert({
-        name, email: email.toLowerCase(), passwordHash: hashPassword(password), role, status: 'active',
+        ...(id ? { id } : {}), name, email: email.toLowerCase(), passwordHash: hashPassword(password), role, status: 'active',
         phone: '', preferences: {}, addresses: [], createdAt: new Date().toISOString(),
       })
     );
