@@ -12,15 +12,20 @@ const secret = jwtSecret || 'dev-only-secret-change-me';
 const { createPurchaseClient } = require('./purchaseClient');
 // Reviews need a real purchase when the Order service address is known.
 const purchases = process.env.ORDER_SERVICE_URL ? createPurchaseClient({ baseUrl: process.env.ORDER_SERVICE_URL, internalKey: process.env.INTERNAL_KEY }) : null;
-const productService = createProductService({ store: createMemoryStore(), purchases });
 const { seedDemo } = require('./seed');
 const port = Number(process.env.PORT || 3000);
 async function main() {
+  let store;
+  if (process.env.MONGO_URL) {
+    store = await require('./mongoStore').createMongoStore(process.env.MONGO_URL, process.env.MONGO_DB || 'product_db');
+  } else store = createMemoryStore();
+  const productService = createProductService({ store, purchases });
   if (process.env.SEED_DEMO === 'true' && !isProd) {
-    const n = await seedDemo(productService);
+    const n = (await store.listCategories()).length ? 0 : await seedDemo(productService); // never seed twice
     log({ service: 'product-service', event: 'demo_catalogue_seeded', products: n });
   }
   createApp({ productService, jwtSecret: secret, internalKey: process.env.INTERNAL_KEY, serviceName: process.env.SERVICE_NAME || 'product-service' })
-    .listen(port, () => log({ service: 'product-service', event: 'started', port, store: 'memory' }));
+    .listen(port, () => log({ service: 'product-service', event: 'started', port, store: process.env.MONGO_URL ? 'mongodb' : 'memory' }));
+  for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { if (store.close) await store.close(); process.exit(0); });
 }
 main().catch((e) => { console.error(e); process.exit(1); });
