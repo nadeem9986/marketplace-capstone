@@ -1,0 +1,62 @@
+import csv
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(__file__))
+import daily_report as r  # noqa: E402
+
+
+def line(**o):
+    return {"productId": "p1", "name": "Pan", "price": 300, "qty": 1, "sellerId": "s1", "status": "delivered", **o}
+
+
+def order(**o):
+    return {"id": "o", "status": "delivered", "paymentStatus": "paid", "createdAt": "2026-12-06T08:00:00Z", "total": 300, "items": [line()], **o}
+
+
+ORDERS = [
+    order(id="1", total=600, items=[line(qty=2)]),
+    order(id="2", createdAt="2026-12-07T01:00:00Z", total=800, status="confirmed",
+          items=[line(productId="p2", name="Shirt", price=500, sellerId="s2", status="confirmed"), line(status="confirmed")]),
+    order(id="3", paymentStatus="unpaid", status="pending", total=999),
+    order(id="4", status="cancelled", refundStatus="refunded", total=300, items=[line(status="cancelled")]),
+]
+
+
+class ReportTests(unittest.TestCase):
+    def test_summary_counts_paid_and_not_refunded_only(self):
+        s = r.compute(ORDERS)["summary"]
+        self.assertEqual(s["revenue"], 1400)
+        self.assertEqual(s["paid_orders"], 2)
+        self.assertEqual(s["average_order_value"], 700)
+        self.assertEqual(s["cancelled_orders"], 1)
+
+    def test_days_are_sorted(self):
+        days = r.compute(ORDERS)["sales_by_day"]
+        self.assertEqual([d["date"] for d in days], ["2026-12-06", "2026-12-07"])
+        self.assertEqual(days[1]["revenue"], 800)
+
+    def test_top_products_and_sellers(self):
+        res = r.compute(ORDERS)
+        self.assertEqual(res["top_products"][0]["product"], "Pan")
+        self.assertEqual(res["top_products"][0]["units"], 3)
+        self.assertEqual([(s["seller"], s["revenue"]) for s in res["seller_performance"]], [("s1", 900), ("s2", 500)])
+        self.assertEqual(res["seller_performance"][0]["delivered_percent"], 50.0)
+
+    def test_empty_orders(self):
+        res = r.compute([])
+        self.assertEqual(res["summary"]["average_order_value"], 0.0)
+        self.assertEqual(res["sales_by_day"], [])
+
+    def test_files_are_written(self):
+        with tempfile.TemporaryDirectory() as d:
+            r.write_reports(r.compute(ORDERS), d)
+            self.assertTrue(os.path.exists(os.path.join(d, "summary.json")))
+            with open(os.path.join(d, "seller_performance.csv"), newline="") as f:
+                self.assertEqual(len(list(csv.DictReader(f))), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()
