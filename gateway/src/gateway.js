@@ -10,6 +10,14 @@ function upstreamPath(url, prefix) {
   return rest === '' || rest.startsWith('?') ? '/' + rest : rest;
 }
 
+// Paths under /internal are for service-to-service calls only. The outside world never reaches them.
+function isInternal(url, prefix) {
+  let rest = url.slice(prefix.length).split('?')[0];
+  try { rest = decodeURIComponent(rest); } catch { return true; }
+  const clean = new URL('http://x' + (rest.startsWith('/') ? '' : '/') + rest.replace(/^\/+/, '/')).pathname;
+  return /^\/internal(\/|$)/i.test(clean) || /(^|\/)internal(\/|$)/i.test(rest);
+}
+
 function createGateway({ routes }) {
   const prefixes = Object.keys(routes).sort((a, b) => b.length - a.length);
 
@@ -30,6 +38,12 @@ function createGateway({ routes }) {
     if (!prefix) {
       res.writeHead(404, { 'content-type': 'application/json', 'x-request-id': requestId });
       res.end(JSON.stringify({ error: { code: 'NO_ROUTE', message: 'No service for this path' } }));
+      return log(404, null);
+    }
+
+    if (isInternal(req.url, prefix)) {
+      res.writeHead(404, { 'content-type': 'application/json', 'x-request-id': requestId });
+      res.end(JSON.stringify({ error: { code: 'NOT_FOUND', message: 'Not found' } }));
       return log(404, null);
     }
 
