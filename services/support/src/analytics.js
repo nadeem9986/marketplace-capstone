@@ -1,10 +1,12 @@
 'use strict';
 // Business numbers. Pure functions: orders, users and products go in, a report comes out.
-// "Revenue" counts only orders that are paid and not fully refunded; cancelled items are left out.
+// "Revenue" counts only orders that are paid and not fully refunded; cancelled and returned items are left out, and partial refunds are subtracted.
 const round2 = (n) => Math.round(n * 100) / 100;
 const day = (iso) => String(iso).slice(0, 10);
 
-function liveLines(order) { return order.items.filter((i) => i.status !== 'cancelled'); }
+function liveLines(order) { return order.items.filter((i) => i.status !== 'cancelled' && i.status !== 'returned'); }
+// What the shop really kept: the order total minus money already refunded (partial refunds for returns).
+const net = (o) => Math.max(0, round2(o.total - (o.refundedAmount || 0)));
 function countsAsSale(order) { return order.paymentStatus === 'paid' && order.refundStatus !== 'refunded'; }
 
 function lastDays(n, now) {
@@ -16,8 +18,8 @@ function lastDays(n, now) {
 function salesReport(orders, { days = 30, now = new Date() } = {}) {
   const sales = orders.filter(countsAsSale);
   const byDayMap = new Map(lastDays(days, now).map((d) => [d, { date: d, revenue: 0, orders: 0 }]));
-  for (const o of sales) { const row = byDayMap.get(day(o.createdAt)); if (row) { row.revenue = round2(row.revenue + o.total); row.orders += 1; } }
-  const revenue = round2(sales.reduce((t, o) => t + o.total, 0));
+  for (const o of sales) { const row = byDayMap.get(day(o.createdAt)); if (row) { row.revenue = round2(row.revenue + net(o)); row.orders += 1; } }
+  const revenue = round2(sales.reduce((t, o) => t + net(o), 0));
   return { totalRevenue: revenue, paidOrders: sales.length, averageOrderValue: sales.length ? round2(revenue / sales.length) : 0, byDay: [...byDayMap.values()] };
 }
 
@@ -76,7 +78,7 @@ function customerReport(orders, users, { days = 30, now = new Date() } = {}) {
   const per = new Map();
   for (const o of orders.filter(countsAsSale)) {
     const c = per.get(o.customerId) || { customerId: o.customerId, name: name.get(o.customerId) || 'Unknown', orders: 0, spent: 0 };
-    c.orders += 1; c.spent = round2(c.spent + o.total); per.set(o.customerId, c);
+    c.orders += 1; c.spent = round2(c.spent + net(o)); per.set(o.customerId, c);
   }
   const roles = { customer: 0, seller: 0, admin: 0, support: 0 };
   for (const u of users) roles[u.role] = (roles[u.role] || 0) + 1;
@@ -86,7 +88,7 @@ function customerReport(orders, users, { days = 30, now = new Date() } = {}) {
 // One seller's own view: only their lines count, and revenue is the lines' value (not the whole order).
 function sellerDashboard(orders, sellerId, { now = new Date() } = {}) {
   const mine = orders.map((o) => ({ ...o, items: o.items.filter((i) => i.sellerId === sellerId) })).filter((o) => o.items.length)
-    .map((o) => ({ ...o, total: round2(liveLines(o).reduce((t, i) => t + i.price * i.qty, 0)) }));
+    .map((o) => ({ ...o, refundedAmount: 0, total: round2(liveLines(o).reduce((t, i) => t + i.price * i.qty, 0)) }));
   return {
     summary: sellerReport(orders, sellerId)[0] || { sellerId, revenue: 0, units: 0, orders: 0, delivered: 0, fulfillmentRate: 0 },
     sales: salesReport(mine, { now }),
