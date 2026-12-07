@@ -15,7 +15,17 @@ const razorpay = useReal
   ? createRealClient({ keyId: process.env.RAZORPAY_KEY_ID, keySecret: process.env.RAZORPAY_KEY_SECRET, webhookSecret: process.env.RAZORPAY_WEBHOOK_SECRET })
   : createMockClient();
 const orders = createOrderClient({ baseUrl: process.env.ORDER_SERVICE_URL || 'http://localhost:3003', internalKey: process.env.INTERNAL_KEY });
-const paymentService = createPaymentService({ razorpay, orders });
 const port = Number(process.env.PORT || 3000);
-createApp({ paymentService, razorpay, jwtSecret: jwtSecret || 'dev-only-secret-change-me', serviceName: process.env.SERVICE_NAME || 'payment-service', allowMock: process.env.ALLOW_MOCK_PAY === 'true' })
-  .listen(port, () => log({ service: 'payment-service', event: 'started', port, razorpay: razorpay.mode }));
+async function main() {
+  let data = {}; let persistence = null;
+  if (process.env.MONGO_URL) {
+    const { openPersistence } = require('./persist');
+    persistence = await openPersistence(process.env.MONGO_URL, process.env.MONGO_DB || 'payment_db');
+    data = { payments: await persistence.map('payments'), invoices: await persistence.map('invoices'), refunds: await persistence.map('refunds'), seenEvents: await persistence.set('seen_events') };
+  }
+  const paymentService = createPaymentService({ razorpay, orders, data });
+  const server = createApp({ paymentService, razorpay, jwtSecret: jwtSecret || 'dev-only-secret-change-me', serviceName: process.env.SERVICE_NAME || 'payment-service', allowMock: process.env.ALLOW_MOCK_PAY === 'true' });
+  server.listen(port, () => log({ service: 'payment-service', event: 'started', port, razorpay: razorpay.mode, store: persistence ? 'mongodb' : 'memory' }));
+  for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { if (persistence) await persistence.close(); process.exit(0); });
+}
+main().catch((e) => { console.error(e); process.exit(1); });
