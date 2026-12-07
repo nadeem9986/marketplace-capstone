@@ -48,7 +48,7 @@ function totalStock(p) {
   return p.variants.length ? p.variants.reduce((a, v) => a + v.stock, 0) : p.stock;
 }
 
-function createProductService({ store }) {
+function createProductService({ store, purchases = null }) {
   const view = (p) => ({ ...p, stock: totalStock(p), inStock: totalStock(p) > 0 });
 
   async function descendants(categoryId) {
@@ -213,10 +213,11 @@ function createProductService({ store }) {
     const r = Number(rating);
     if (!Number.isInteger(r) || r < 1 || r > 5) throw bad('INVALID_RATING', 'rating must be a whole number from 1 to 5');
     if (await store.findReview(pid, user.sub)) throw conflict('ALREADY_REVIEWED', 'You already reviewed this product');
+    // With the order service connected, only people who bought (and kept) the product can review it.
+    if (purchases && !(await purchases(user.sub, pid))) throw forbidden('NOT_PURCHASED', 'Only customers who bought this product can review it');
     const review = await store.insertReview({
       productId: pid, userId: user.sub, rating: r, comment: str(comment || '', 'comment', { min: 0, max: 1000 }),
-      // Phase 5 (orders) will switch this on after checking the buyer really bought it.
-      verifiedPurchase: false, createdAt: new Date().toISOString(),
+      verifiedPurchase: !!purchases, createdAt: new Date().toISOString(),
     });
     const all = await store.listReviews(pid);
     await store.updateProduct(pid, { ratingCount: all.length, ratingAvg: Math.round((all.reduce((a, x) => a + x.rating, 0) / all.length) * 10) / 10 });
