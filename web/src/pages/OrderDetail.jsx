@@ -5,6 +5,7 @@ import { useAuth } from '../auth.jsx';
 import { ErrorNote } from '../components.jsx';
 import { statusLabel } from './Orders.jsx';
 import { payForOrder } from '../pay.js';
+import { ReturnForm } from './Returns.jsx';
 
 const STEPS = ['pending', 'confirmed', 'shipped', 'delivered'];
 
@@ -54,12 +55,13 @@ export default function OrderDetail() {
         </dl>
       )}
       {order.shippingAddress && <p>Ship to: {order.shippingAddress.line1}, {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.pincode}</p>}
-      {order.refundStatus && <p>Refund: {order.refundStatus}</p>}
+      {order.refundStatus && <p>Refund: {order.refundStatus}{order.refundedAmount > 0 && <> ({money(order.refundedAmount)} refunded)</>}</p>}
       {order.history && (<><h2>History</h2><ul>{order.history.map((h, i) => <li key={i}>{new Date(h.at).toLocaleString()}: {statusLabel[h.status]} {h.note && <span className="muted">({h.note})</span>}</li>)}</ul></>)}
       {notice && <p className="note-ok">{notice}</p>}
       {canPay && <button onClick={pay} disabled={paying}>{paying ? 'Processing…' : `Pay ${money(order.total)}`}</button>}
       {order.paymentStatus === 'paid' && <p><Link to={`/orders/${id}/invoice`}>View invoice</Link></p>}
       {order.customerId === user.id && <p><Link to={`/support?orderId=${order.id}`}>Chat with support about this order</Link></p>}
+      {order.customerId === user.id && <ReturnForm order={order} onDone={load} />}
       {cancellable && <button onClick={cancel}>Cancel order</button>}
     </div>
   );
