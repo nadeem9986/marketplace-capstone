@@ -56,3 +56,11 @@ test('the product service runs from services/product', () => {
   const kids = byLabel(buildChildren({}));
   assert.strictEqual(kids['product-service'].dir, 'services/product');
 });
+
+test('order service runs from services/order with the shared secret and its own product service address', () => {
+  const kids = byLabel(buildChildren({ PRODUCT_SERVICE_URL: 'http://wrong:9' }));
+  assert.strictEqual(kids['order-service'].dir, 'services/order');
+  assert.strictEqual(kids['order-service'].env.JWT_SECRET, kids['user-service'].env.JWT_SECRET);
+  assert.strictEqual(kids['order-service'].env.INTERNAL_KEY, kids['product-service'].env.INTERNAL_KEY);
+  assert.strictEqual(kids['order-service'].env.PRODUCT_SERVICE_URL, 'http://localhost:3002');
+});
