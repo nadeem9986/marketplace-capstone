@@ -1,5 +1,6 @@
 'use strict';
 const http = require('node:http');
+const net = require('node:net');
 const crypto = require('node:crypto');
 
 // routes: { '/api/users': 'http://user-service:3000', ... }
@@ -21,7 +22,7 @@ function isInternal(url, prefix) {
 function createGateway({ routes }) {
   const prefixes = Object.keys(routes).sort((a, b) => b.length - a.length);
 
-  return http.createServer((req, res) => {
+  const server = http.createServer((req, res) => {
     const requestId = req.headers['x-request-id'] || crypto.randomUUID();
     const started = Date.now();
     const log = (status, target) =>
@@ -63,6 +64,28 @@ function createGateway({ routes }) {
     });
     req.pipe(upstream);
   });
+
+  // WebSocket (live chat): the gateway opens a connection to the service and passes the bytes both ways.
+  server.on('upgrade', (req, socket, head) => {
+    const pathOnly = req.url.split('?')[0];
+    const prefix = prefixes.find((p) => pathOnly === p || pathOnly.startsWith(p + '/'));
+    if (!prefix || isInternal(req.url, prefix)) { socket.end('HTTP/1.1 404 Not Found\r\n\r\n'); return; }
+    const target = new URL(routes[prefix]);
+    const upstream = net.connect(Number(target.port) || 80, target.hostname, () => {
+      const lines = [`${req.method} ${upstreamPath(req.url, prefix)} HTTP/1.1`];
+      for (let i = 0; i < req.rawHeaders.length; i += 2) {
+        if (req.rawHeaders[i].toLowerCase() !== 'host') lines.push(`${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
+      }
+      lines.push(`Host: ${target.host}`);
+      upstream.write(lines.join('\r\n') + '\r\n\r\n');
+      if (head && head.length) upstream.write(head);
+      socket.pipe(upstream); upstream.pipe(socket);
+    });
+    upstream.on('error', () => socket.destroy());
+    socket.on('error', () => upstream.destroy());
+    socket.on('close', () => upstream.destroy());
+  });
+  return server;
 }
 
 module.exports = { createGateway };
