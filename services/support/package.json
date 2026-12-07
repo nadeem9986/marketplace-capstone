@@ -1,0 +1,7 @@
+{
+  "name": "support-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Support tickets and live chat (WebSocket); analytics comes in Phase 8",
+  "scripts": { "start": "node src/server.js", "test": "node --test" }
+}
