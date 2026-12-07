@@ -1,3 +1,4 @@
+import Invoice from './pages/Invoice.jsx';
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
 import Home from './pages/Home.jsx';
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:id" element={<OrderDetail />} />
+          <Route path="/orders/:id/invoice" element={<Invoice />} />
           <Route path="/seller/orders" element={<SellerOrders />} />
           <Route path="*" element={<p>Page not found. <Link to="/">Back to shop</Link></p>} />
         </Routes>
