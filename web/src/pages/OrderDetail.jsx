@@ -59,6 +59,7 @@ export default function OrderDetail() {
       {notice && <p className="note-ok">{notice}</p>}
       {canPay && <button onClick={pay} disabled={paying}>{paying ? 'Processing…' : `Pay ${money(order.total)}`}</button>}
       {order.paymentStatus === 'paid' && <p><Link to={`/orders/${id}/invoice`}>View invoice</Link></p>}
+      {order.customerId === user.id && <p><Link to={`/support?orderId=${order.id}`}>Chat with support about this order</Link></p>}
       {cancellable && <button onClick={cancel}>Cancel order</button>}
     </div>
   );
