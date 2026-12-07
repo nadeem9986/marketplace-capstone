@@ -6,11 +6,12 @@ const { bad, forbidden, notFound, conflict } = require('./errors');
 const round2 = (n) => Math.round(n * 100) / 100;
 const uid = () => crypto.randomUUID();
 
-function createPaymentService({ razorpay, orders, now = () => new Date() }) {
-  const payments = new Map();   // by order id
-  const invoices = new Map();   // by order id
-  const refunds = new Map();    // by order id
-  const seenEvents = new Set(); // webhook event ids already handled
+function createPaymentService({ razorpay, orders, now = () => new Date(), data = {} }) {
+  // Plain in-memory collections by default; the server passes MongoDB-backed ones when MONGO_URL is set.
+  const payments = data.payments || new Map();   // by order id
+  const invoices = data.invoices || new Map();   // by order id
+  const refunds = data.refunds || new Map();     // by order id
+  const seenEvents = data.seenEvents || new Set(); // webhook event ids already handled
 
   async function ownOrder(user, orderId) {
     const o = await orders.getOrder(orderId);
