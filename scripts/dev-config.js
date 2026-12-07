@@ -3,9 +3,13 @@
 // Every child gets its OWN port and name. Nothing is inherited from the terminal for these,
 // so a leftover PORT or SERVICE_NAME from an earlier manual run cannot break `npm run dev`.
 
+// Dev-only shared secrets. Real ones are set in .env for Docker and production. Never reuse these.
+const DEV_JWT_SECRET = 'dev-only-shared-jwt-secret-1234';
+const DEV_INTERNAL_KEY = 'dev-only-internal-key-1234';
+
 const SERVICES = [
-  { name: 'user-service', port: 3001, dir: 'services/user', env: { SEED_DEMO: 'true' } },
-  { name: 'product-service', port: 3002, dir: 'services/template' },
+  { name: 'user-service', port: 3001, dir: 'services/user', env: { SEED_DEMO: 'true', JWT_SECRET: DEV_JWT_SECRET } },
+  { name: 'product-service', port: 3002, dir: 'services/product', env: { JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY } },
   { name: 'order-service', port: 3003, dir: 'services/template' },
   { name: 'payment-service', port: 3004, dir: 'services/template' },
   { name: 'analytics-support-service', port: 3005, dir: 'services/template' },
@@ -13,7 +17,7 @@ const SERVICES = [
 
 // Settings that must never leak from the terminal into a child.
 const LEAK_KEYS = [
-  'PORT', 'SERVICE_NAME', 'NODE_ENV', 'MONGO_URL', 'MONGO_DB', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'SEED_DEMO',
+  'PORT', 'SERVICE_NAME', 'JWT_SECRET', 'INTERNAL_KEY', 'NODE_ENV', 'MONGO_URL', 'MONGO_DB', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'SEED_DEMO',
   'USER_SERVICE_URL', 'PRODUCT_SERVICE_URL', 'ORDER_SERVICE_URL', 'PAYMENT_SERVICE_URL', 'SUPPORT_SERVICE_URL',
 ];
 
