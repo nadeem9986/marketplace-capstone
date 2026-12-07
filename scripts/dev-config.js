@@ -12,7 +12,7 @@ const SERVICES = [
   { name: 'product-service', port: 3002, dir: 'services/product', env: { SEED_DEMO: 'true', JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY } },
   { name: 'order-service', port: 3003, dir: 'services/order', env: { JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY, PRODUCT_SERVICE_URL: 'http://localhost:3002' } },
   { name: 'payment-service', port: 3004, dir: 'services/payment', env: { JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY, ORDER_SERVICE_URL: 'http://localhost:3003', ALLOW_MOCK_PAY: 'true' } },
-  { name: 'analytics-support-service', port: 3005, dir: 'services/template' },
+  { name: 'analytics-support-service', port: 3005, dir: 'services/support', env: { JWT_SECRET: DEV_JWT_SECRET } },
 ];
 
 // Settings that must never leak from the terminal into a child.
