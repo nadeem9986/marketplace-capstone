@@ -11,7 +11,17 @@ if (isProd && !process.env.INTERNAL_KEY) { console.error('INTERNAL_KEY must be s
 const secret = jwtSecret || 'dev-only-secret-change-me';
 
 const products = createProductClient({ baseUrl: process.env.PRODUCT_SERVICE_URL || 'http://localhost:3002', internalKey: process.env.INTERNAL_KEY });
-const orderService = createOrderService({ store: createMemoryStore(), products });
 const port = Number(process.env.PORT || 3000);
-createApp({ orderService, jwtSecret: secret, internalKey: process.env.INTERNAL_KEY, serviceName: process.env.SERVICE_NAME || 'order-service' })
-  .listen(port, () => log({ service: 'order-service', event: 'started', port, store: 'memory' }));
+async function main() {
+  let store = createMemoryStore(); let persistence = null;
+  if (process.env.MONGO_URL) {
+    const { openPersistence } = require('./persist');
+    persistence = await openPersistence(process.env.MONGO_URL, process.env.MONGO_DB || 'order_db');
+    store = await require('./store').createPersistentStore(persistence);
+  }
+  const orderService = createOrderService({ store, products });
+  const server = createApp({ orderService, jwtSecret: secret, internalKey: process.env.INTERNAL_KEY, serviceName: process.env.SERVICE_NAME || 'order-service' });
+  server.listen(port, () => log({ service: 'order-service', event: 'started', port, store: persistence ? 'mongodb' : 'memory' }));
+  for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, async () => { if (persistence) await persistence.close(); process.exit(0); });
+}
+main().catch((e) => { console.error(e); process.exit(1); });
