@@ -99,3 +99,16 @@ test('platform settings: anyone reads, admin changes within limits, totals follo
   assert.deepStrictEqual(r.body.summary, { subtotal: 300, tax: 15, shipping: 100, total: 415 });
   app.close();
 });
+
+test('payment service can mark a paid order refunded; unpaid cannot', async () => {
+  const app = await startApp();
+  await app.add(app.tokens.customer, 'pan', 1);
+  const o = (await app.place()).body.order;
+  const h = { 'x-internal-key': app.KEY };
+  assert.strictEqual((await app.call('POST', `/internal/orders/${o.id}/refunded`, { headers: h, body: {} })).status, 409);
+  await app.pay(o.id);
+  const r = await app.call('POST', `/internal/orders/${o.id}/refunded`, { headers: h, body: { refundId: 'rfnd_1' } });
+  assert.strictEqual(r.body.order.refundStatus, 'refunded');
+  assert.strictEqual((await app.call('POST', `/internal/orders/${o.id}/refunded`, { body: {} })).status, 403);
+  app.close();
+});
