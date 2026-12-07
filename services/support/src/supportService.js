@@ -7,10 +7,9 @@ const uid = () => crypto.randomUUID();
 const isStaff = (u) => u.role === 'support' || u.role === 'admin';
 const clean = (v, max) => String(v === undefined || v === null ? '' : v).trim().slice(0, max);
 
-function createSupportService({ now = () => new Date() } = {}) {
-  const tickets = new Map();
+function createSupportService({ now = () => new Date(), tickets = new Map() } = {}) {
   const live = new Set(); // connected chat connections
-  let counter = 0;
+  let counter = tickets.size; // continue numbering after a restart
 
   // Tell connected people. Staff hear about every ticket; a customer hears about their own.
   function emit(type, ticket, message) {
