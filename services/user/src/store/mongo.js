@@ -24,7 +24,7 @@ async function createMongoStore(url, dbName = 'user_db') {
       return clean(await col.findOne({ id }));
     },
     async insert(user) {
-      const doc = { ...user, id: crypto.randomUUID() };
+      const doc = { ...user, id: user.id || crypto.randomUUID() };
       await col.insertOne({ ...doc });
       return doc;
     },
