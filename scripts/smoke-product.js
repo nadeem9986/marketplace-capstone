@@ -66,7 +66,7 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  
   check('wishlist lists it', r.status === 200 && r.body.products.length === 1);
 
   r = await call('/products/internal/stock/reserve', { method: 'POST', body: { items: [{ productId: product.id, qty: 1 }] } });
-  check('internal stock endpoint refuses outsiders (403)', r.status === 403, JSON.stringify(r));
+  check('internal stock endpoint is hidden from outsiders (404)', r.status === 404, JSON.stringify(r));
 
   r = await call(`/products/${product.id}`, { method: 'DELETE', token: seller });
   check('seller removes own product', r.status === 204);
