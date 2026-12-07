@@ -8,6 +8,7 @@ const root = path.join(__dirname, '..');
 const suites = [
   ['services/template', []],
   ['services/user', []],
+  ['services/product', []],
   ['gateway', []],
   ['scripts', ['dev-config.test.js']],
 ];
