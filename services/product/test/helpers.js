@@ -7,8 +7,8 @@ const { signToken } = require('../src/jwt');
 const SECRET = 'test-secret-at-least-16-chars';
 const KEY = 'internal-key-for-tests';
 
-async function startApp() {
-  const productService = createProductService({ store: createMemoryStore() });
+async function startApp({ purchases } = {}) {
+  const productService = createProductService({ store: createMemoryStore(), purchases });
   const server = createApp({ productService, jwtSecret: SECRET, internalKey: KEY });
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
