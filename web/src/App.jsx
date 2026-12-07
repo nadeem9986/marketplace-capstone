@@ -5,6 +5,10 @@ import ProductPage from './pages/ProductPage.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import Wishlist from './pages/Wishlist.jsx';
+import Cart from './pages/Cart.jsx';
+import Orders from './pages/Orders.jsx';
+import OrderDetail from './pages/OrderDetail.jsx';
+import SellerOrders from './pages/SellerOrders.jsx';
 
 export default function App() {
   const { user, logout } = useAuth();
@@ -14,7 +18,8 @@ export default function App() {
         <Link to="/" className="brand">Marketplace</Link>
         <nav>
           <NavLink to="/">Shop</NavLink>
-          {user && user.role === 'customer' && <NavLink to="/wishlist">Wishlist</NavLink>}
+          {user && user.role === 'customer' && <><NavLink to="/wishlist">Wishlist</NavLink><NavLink to="/cart">Cart</NavLink><NavLink to="/orders">Orders</NavLink></>}
+          {user && user.role === 'seller' && <NavLink to="/seller/orders">Incoming orders</NavLink>}
           {user ? (
             <>
               <span className="who">{user.name} ({user.role})</span>
@@ -35,6 +40,10 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/wishlist" element={<Wishlist />} />
+          <Route path="/cart" element={<Cart />} />
+          <Route path="/orders" element={<Orders />} />
+          <Route path="/orders/:id" element={<OrderDetail />} />
+          <Route path="/seller/orders" element={<SellerOrders />} />
           <Route path="*" element={<p>Page not found. <Link to="/">Back to shop</Link></p>} />
         </Routes>
       </main>
