@@ -9,7 +9,7 @@ const DEV_INTERNAL_KEY = 'dev-only-internal-key-1234';
 
 const SERVICES = [
   { name: 'user-service', port: 3001, dir: 'services/user', env: { SEED_DEMO: 'true', JWT_SECRET: DEV_JWT_SECRET, LOGIN_RATE_MAX: '1000' } },
-  { name: 'product-service', port: 3002, dir: 'services/product', env: { SEED_DEMO: 'true', JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY } },
+  { name: 'product-service', port: 3002, dir: 'services/product', env: { SEED_DEMO: 'true', ORDER_SERVICE_URL: 'http://localhost:3003', JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY } },
   { name: 'order-service', port: 3003, dir: 'services/order', env: { JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY, PRODUCT_SERVICE_URL: 'http://localhost:3002' } },
   { name: 'payment-service', port: 3004, dir: 'services/payment', env: { JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY, ORDER_SERVICE_URL: 'http://localhost:3003', ALLOW_MOCK_PAY: 'true' } },
   { name: 'analytics-support-service', port: 3005, dir: 'services/support', env: { JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY, ORDER_SERVICE_URL: 'http://localhost:3003', USER_SERVICE_URL: 'http://localhost:3001', PRODUCT_SERVICE_URL: 'http://localhost:3002' } },
