@@ -4,6 +4,7 @@ import { api, money } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { ErrorNote } from '../components.jsx';
 import { statusLabel } from './Orders.jsx';
+import { payForOrder } from '../pay.js';
 
 const STEPS = ['pending', 'confirmed', 'shipped', 'delivered'];
 
@@ -12,6 +13,8 @@ export default function OrderDetail() {
   const { user } = useAuth();
   const [order, setOrder] = useState(null);
   const [error, setError] = useState(null);
+  const [paying, setPaying] = useState(false);
+  const [notice, setNotice] = useState('');
   const load = () => api(`/orders/${id}`).then((r) => setOrder(r.order)).catch(setError);
   useEffect(() => { if (user) load(); }, [user, id]);
 
@@ -23,6 +26,12 @@ export default function OrderDetail() {
   async function cancel() {
     if (!window.confirm('Cancel this order?')) return;
     try { const r = await api(`/orders/${id}/cancel`, { method: 'POST' }); setOrder(r.order); } catch (e) { setError(e); }
+  }
+  const canPay = order.customerId === user.id && order.status !== 'cancelled' && order.paymentStatus !== 'paid';
+  async function pay() {
+    setPaying(true); setNotice(''); setError(null);
+    try { await payForOrder(order, user); setNotice('Payment received. Thank you!'); await load(); } catch (e) { if (e.message !== 'closed') setError(e); }
+    setPaying(false);
   }
   const stepIndex = STEPS.indexOf(order.status);
   return (
@@ -47,6 +56,9 @@ export default function OrderDetail() {
       {order.shippingAddress && <p>Ship to: {order.shippingAddress.line1}, {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.pincode}</p>}
       {order.refundStatus && <p>Refund: {order.refundStatus}</p>}
       {order.history && (<><h2>History</h2><ul>{order.history.map((h, i) => <li key={i}>{new Date(h.at).toLocaleString()}: {statusLabel[h.status]} {h.note && <span className="muted">({h.note})</span>}</li>)}</ul></>)}
+      {notice && <p className="note-ok">{notice}</p>}
+      {canPay && <button onClick={pay} disabled={paying}>{paying ? 'Processing…' : `Pay ${money(order.total)}`}</button>}
+      {order.paymentStatus === 'paid' && <p><Link to={`/orders/${id}/invoice`}>View invoice</Link></p>}
       {cancellable && <button onClick={cancel}>Cancel order</button>}
     </div>
   );
