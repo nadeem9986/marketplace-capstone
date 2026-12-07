@@ -1,0 +1,109 @@
+'use strict';
+// Business numbers. Pure functions: orders, users and products go in, a report comes out.
+// "Revenue" counts only orders that are paid and not fully refunded; cancelled items are left out.
+const round2 = (n) => Math.round(n * 100) / 100;
+const day = (iso) => String(iso).slice(0, 10);
+
+function liveLines(order) { return order.items.filter((i) => i.status !== 'cancelled'); }
+function countsAsSale(order) { return order.paymentStatus === 'paid' && order.refundStatus !== 'refunded'; }
+
+function lastDays(n, now) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) out.push(new Date(now.getTime() - i * 86400000).toISOString().slice(0, 10));
+  return out;
+}
+
+function salesReport(orders, { days = 30, now = new Date() } = {}) {
+  const sales = orders.filter(countsAsSale);
+  const byDayMap = new Map(lastDays(days, now).map((d) => [d, { date: d, revenue: 0, orders: 0 }]));
+  for (const o of sales) { const row = byDayMap.get(day(o.createdAt)); if (row) { row.revenue = round2(row.revenue + o.total); row.orders += 1; } }
+  const revenue = round2(sales.reduce((t, o) => t + o.total, 0));
+  return { totalRevenue: revenue, paidOrders: sales.length, averageOrderValue: sales.length ? round2(revenue / sales.length) : 0, byDay: [...byDayMap.values()] };
+}
+
+function orderReport(orders) {
+  const statuses = { pending: 0, confirmed: 0, shipped: 0, delivered: 0, cancelled: 0 };
+  for (const o of orders) statuses[o.status] = (statuses[o.status] || 0) + 1;
+  const items = orders.filter(countsAsSale).flatMap(liveLines);
+  const delivered = items.filter((i) => i.status === 'delivered').length;
+  const unpaid = orders.filter((o) => o.paymentStatus !== 'paid').length;
+  return { total: orders.length, byStatus: statuses, unpaid, fulfillmentRate: items.length ? round2((delivered / items.length) * 100) : 0 };
+}
+
+function sellerReport(orders, sellerId) {
+  const m = new Map();
+  for (const o of orders.filter(countsAsSale)) {
+    const seen = new Set();
+    for (const i of liveLines(o)) {
+      if (sellerId && i.sellerId !== sellerId) continue;
+      const s = m.get(i.sellerId) || { sellerId: i.sellerId, revenue: 0, units: 0, orders: 0, delivered: 0, items: 0 };
+      s.revenue = round2(s.revenue + i.price * i.qty); s.units += i.qty; s.items += 1; if (i.status === 'delivered') s.delivered += 1;
+      if (!seen.has(i.sellerId)) { s.orders += 1; seen.add(i.sellerId); }
+      m.set(i.sellerId, s);
+    }
+  }
+  return [...m.values()].map(({ items, ...s }) => ({ ...s, fulfillmentRate: items ? round2((s.delivered / items) * 100) : 0 })).sort((a, b) => b.revenue - a.revenue);
+}
+
+function productReport(orders, products, categories = [], { lowStockAt = 5 } = {}) {
+  const sold = new Map();
+  for (const o of orders.filter(countsAsSale)) {
+    for (const i of liveLines(o)) {
+      const s = sold.get(i.productId) || { productId: i.productId, name: i.name, units: 0, revenue: 0 };
+      s.units += i.qty; s.revenue = round2(s.revenue + i.price * i.qty); sold.set(i.productId, s);
+    }
+  }
+  const catName = new Map(categories.map((c) => [c.id, c.name]));
+  const byProduct = new Map(products.map((p) => [p.id, p]));
+  const cat = new Map();
+  for (const s of sold.values()) {
+    const p = byProduct.get(s.productId);
+    const name = (p && catName.get(p.categoryId)) || 'Other';
+    const c = cat.get(name) || { category: name, units: 0, revenue: 0 };
+    c.units += s.units; c.revenue = round2(c.revenue + s.revenue); cat.set(name, c);
+  }
+  return {
+    topProducts: [...sold.values()].sort((a, b) => b.units - a.units || b.revenue - a.revenue).slice(0, 10),
+    lowStock: products.filter((p) => typeof p.stock === 'number' && p.stock <= lowStockAt).map((p) => ({ id: p.id, name: p.name, stock: p.stock, sellerId: p.sellerId })).sort((a, b) => a.stock - b.stock),
+    byCategory: [...cat.values()].sort((a, b) => b.revenue - a.revenue),
+  };
+}
+
+function customerReport(orders, users, { days = 30, now = new Date() } = {}) {
+  const reg = new Map(lastDays(days, now).map((d) => [d, { date: d, registrations: 0 }]));
+  for (const u of users) { const r = reg.get(day(u.createdAt || '')); if (r) r.registrations += 1; }
+  const name = new Map(users.map((u) => [u.id, u.name || u.email]));
+  const per = new Map();
+  for (const o of orders.filter(countsAsSale)) {
+    const c = per.get(o.customerId) || { customerId: o.customerId, name: name.get(o.customerId) || 'Unknown', orders: 0, spent: 0 };
+    c.orders += 1; c.spent = round2(c.spent + o.total); per.set(o.customerId, c);
+  }
+  const roles = { customer: 0, seller: 0, admin: 0, support: 0 };
+  for (const u of users) roles[u.role] = (roles[u.role] || 0) + 1;
+  return { totalUsers: users.length, byRole: roles, pendingSellers: users.filter((u) => u.role === 'seller' && u.status === 'pending_approval').length, registrationsByDay: [...reg.values()], mostActive: [...per.values()].sort((a, b) => b.orders - a.orders || b.spent - a.spent).slice(0, 5) };
+}
+
+// One seller's own view: only their lines count, and revenue is the lines' value (not the whole order).
+function sellerDashboard(orders, sellerId, { now = new Date() } = {}) {
+  const mine = orders.map((o) => ({ ...o, items: o.items.filter((i) => i.sellerId === sellerId) })).filter((o) => o.items.length)
+    .map((o) => ({ ...o, total: round2(liveLines(o).reduce((t, i) => t + i.price * i.qty, 0)) }));
+  return {
+    summary: sellerReport(orders, sellerId)[0] || { sellerId, revenue: 0, units: 0, orders: 0, delivered: 0, fulfillmentRate: 0 },
+    sales: salesReport(mine, { now }),
+    topProducts: productReport(mine, []).topProducts,
+  };
+}
+
+function fullReport({ orders, users, products, categories, settings, now = new Date() }) {
+  const sales = salesReport(orders, { now });
+  const rate = settings && Number.isFinite(settings.commissionPercent) ? settings.commissionPercent : 0;
+  return {
+    generatedAt: now.toISOString(),
+    sales: { ...sales, commissionPercent: rate, platformCommission: round2((sales.totalRevenue * rate) / 100) },
+    orders: orderReport(orders),
+    sellers: sellerReport(orders),
+    products: productReport(orders, products, categories),
+    customers: customerReport(orders, users, { now }),
+  };
+}
+module.exports = { sellerDashboard, salesReport, orderReport, sellerReport, productReport, customerReport, fullReport };
