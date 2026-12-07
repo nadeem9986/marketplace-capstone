@@ -63,3 +63,5 @@ button.link { background: none; color: #2457c5; padding: 0 4px; }
 .bar-track { flex: 1; background: #eee; border-radius: 4px; height: 14px; }
 .bar-fill { display: block; height: 100%; background: #3b82f6; border-radius: 4px; }
 .bar-value { width: 90px; font-size: .85rem; text-align: right; }
+.return-row { align-items: flex-start; }
+.badge.requested, .badge.seller_approved, .badge.seller_rejected, .badge.approved { background: #fde68a; } .badge.refunded { background: #bbf7d0; } .badge.rejected { background: #fee4e2; } .badge.returned { background: #e5e7eb; }
