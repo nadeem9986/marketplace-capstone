@@ -38,7 +38,7 @@ function createApp({ paymentService, razorpay, jwtSecret, serviceName = 'payment
       return [200, await paymentService.verify(user, { orderId: body.orderId, razorpay_order_id: p.razorpayOrderId, razorpay_payment_id: rzPay, razorpay_signature: razorpay.sign(p.razorpayOrderId, rzPay) })];
     }],
     ['GET', /^\/refundable$/, async ({ req }) => { auth(req, ['admin']); return [200, { payments: await paymentService.listRefundable() }]; }],
-    ['POST', /^\/refund$/, async ({ req, body }) => [201, { refund: await paymentService.refund(auth(req, ['admin']), body.orderId, body.reason) }]],
+    ['POST', /^\/refund$/, async ({ req, body }) => [201, { refund: await paymentService.refund(auth(req, ['admin']), body.orderId, body.reason, body.returnId) }]],
     ['GET', /^\/invoice\/([\w-]+)$/, async ({ req, params }) => [200, { invoice: await paymentService.getInvoice(auth(req, ['customer', 'admin']), params[0]) }]],
     ['GET', /^\/order\/([\w-]+)$/, async ({ req, params }) => [200, { payment: await paymentService.getPayment(auth(req, ['customer', 'admin']), params[0]) }]],
   ];
