@@ -9,7 +9,7 @@ const DEV_INTERNAL_KEY = 'dev-only-internal-key-1234';
 
 const SERVICES = [
   { name: 'user-service', port: 3001, dir: 'services/user', env: { SEED_DEMO: 'true', JWT_SECRET: DEV_JWT_SECRET } },
-  { name: 'product-service', port: 3002, dir: 'services/product', env: { JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY } },
+  { name: 'product-service', port: 3002, dir: 'services/product', env: { SEED_DEMO: 'true', JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY } },
   { name: 'order-service', port: 3003, dir: 'services/template' },
   { name: 'payment-service', port: 3004, dir: 'services/template' },
   { name: 'analytics-support-service', port: 3005, dir: 'services/template' },
