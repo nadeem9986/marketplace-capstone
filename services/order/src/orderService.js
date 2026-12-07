@@ -192,6 +192,13 @@ function createOrderService({ store, products, now = () => new Date() }) {
     if (o.paymentStatus !== 'paid') o.paymentStatus = 'failed';
     return touch(o, 'Payment failed');
   }
+  async function markRefunded(id, refundId) {
+    const o = store.orders.get(id);
+    if (!o) throw notFound('Order not found');
+    if (o.paymentStatus !== 'paid') throw conflict('NOT_PAID', 'Order was not paid');
+    o.refundStatus = 'refunded'; o.refundId = refundId || null;
+    return touch(o, 'Refund processed');
+  }
   const getInternal = async (id) => { const o = store.orders.get(id); if (!o) throw notFound('Order not found'); return o; };
 
   // ---- settings ----
@@ -209,6 +216,6 @@ function createOrderService({ store, products, now = () => new Date() }) {
   }
 
   return { viewCart, addToCart, setCartQty, removeCartItem, clearCart, placeOrder, myOrders, sellerOrders, allOrders, getOrder, cancelOrder, sellerUpdate,
-    markPaid, markPaymentFailed, getInternal, getSettings, updateSettings, summarize };
+    markPaid, markPaymentFailed, markRefunded, getInternal, getSettings, updateSettings, summarize };
 }
 module.exports = { createOrderService };
