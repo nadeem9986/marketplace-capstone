@@ -1,0 +1,160 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { api, money } from '../api.js';
+import { useAuth } from '../auth.jsx';
+import { ErrorNote } from '../components.jsx';
+
+export const returnLabel = {
+  requested: 'Waiting for the seller', seller_approved: 'Seller agreed, waiting for admin', seller_rejected: 'Seller said no, waiting for admin',
+  approved: 'Approved, refund pending', rejected: 'Rejected', refunded: 'Refunded',
+};
+
+function ReturnRow({ r, children }) {
+  return (
+    <li className="return-row">
+      <div>
+        <strong>{r.number}</strong> · order <Link to={`/orders/${r.orderId}`}>{r.orderNumber || r.orderId}</Link> · {money(r.amount)}
+        <div className="muted">{r.items.map((i) => `${i.qty} × ${i.name}`).join(', ')}</div>
+        <div>Reason: {r.reason}</div>
+        {r.images && r.images.length > 0 && <div className="muted">Photos: {r.images.map((u, n) => <a key={u} href={u} target="_blank" rel="noreferrer">{n + 1} </a>)}</div>}
+        {r.sellerNote && <div className="muted">Seller note: {r.sellerNote}</div>}
+        {r.adminNote && <div className="muted">Admin note: {r.adminNote}</div>}
+      </div>
+      <div><span className={`badge ${r.status}`}>{returnLabel[r.status] || r.status}</span>{children}</div>
+    </li>
+  );
+}
+
+// On the order page: pick delivered items, say why, add up to 3 photo links.
+export function ReturnForm({ order, onDone }) {
+  const [picked, setPicked] = useState({});
+  const [reason, setReason] = useState('');
+  const [images, setImages] = useState('');
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState('');
+  const eligible = order.items.filter((i) => i.status === 'delivered');
+  if (eligible.length === 0) return null;
+  async function submit(e) {
+    e.preventDefault(); setError(null); setNotice('');
+    const itemIds = Object.keys(picked).filter((k) => picked[k]);
+    const links = images.split(/\s+/).filter(Boolean);
+    try {
+      await api(`/orders/${order.id}/returns`, { method: 'POST', body: { itemIds, reason, images: links } });
+      setNotice('Return requested. The seller will review it.'); setPicked({}); setReason(''); setImages(''); if (onDone) onDone();
+    } catch (err) { setError(err); }
+  }
+  return (
+    <form onSubmit={submit} className="form">
+      <h2>Return items</h2>
+      <p className="muted">Pick what you want to send back. Items can be returned for a few days after delivery.</p>
+      {eligible.map((i) => (
+        <label key={i.id}><input type="checkbox" checked={!!picked[i.id]} onChange={(e) => setPicked({ ...picked, [i.id]: e.target.checked })} /> {i.name} ({i.qty} × {money(i.price)})</label>
+      ))}
+      <label>Why are you returning it? <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} required /></label>
+      <label>Photo links (optional, up to 3, separated by spaces) <input value={images} onChange={(e) => setImages(e.target.value)} placeholder="https://..." /></label>
+      <ErrorNote error={error} />
+      {notice && <p className="note-ok">{notice}</p>}
+      <button type="submit">Request return</button>
+    </form>
+  );
+}
+
+// Customer: all my return requests.
+export function MyReturns() {
+  const { user, loading } = useAuth();
+  const [list, setList] = useState(null);
+  const [error, setError] = useState(null);
+  useEffect(() => { if (user) api('/orders/returns/mine').then((r) => setList(r.returns)).catch(setError); }, [user]);
+  if (loading) return <p>Loading…</p>;
+  if (!user) return <p><Link to="/login">Log in</Link> to see your returns.</p>;
+  return (
+    <div>
+      <h1>My returns</h1>
+      <ErrorNote error={error} />
+      {list && list.length === 0 && <p>You have no return requests. Start one from a delivered order.</p>}
+      <ul className="lines">{(list || []).map((r) => <ReturnRow key={r.id} r={r} />)}</ul>
+    </div>
+  );
+}
+
+// Seller: review returns for my products.
+export function SellerReturns() {
+  const { user, loading } = useAuth();
+  const [list, setList] = useState(null);
+  const [error, setError] = useState(null);
+  const [notes, setNotes] = useState({});
+  const load = () => api('/orders/returns/mine').then((r) => setList(r.returns)).catch(setError);
+  useEffect(() => { if (user) load(); }, [user]);
+  if (loading) return <p>Loading…</p>;
+  if (!user || user.role !== 'seller') return <p>This page is for sellers.</p>;
+  async function decide(r, decision) {
+    setError(null);
+    try { await api(`/orders/returns/${r.id}/seller`, { method: 'PUT', body: { decision, note: notes[r.id] || '' } }); await load(); } catch (e) { setError(e); }
+  }
+  return (
+    <div>
+      <h1>Return requests</h1>
+      <p className="muted">Say yes or no. The admin makes the final decision and sends the refund.</p>
+      <ErrorNote error={error} />
+      {list && list.length === 0 && <p>No return requests for your products.</p>}
+      <ul className="lines">
+        {(list || []).map((r) => (
+          <ReturnRow key={r.id} r={r}>
+            {r.status === 'requested' && (
+              <div>
+                <input aria-label={`Note for ${r.number}`} placeholder="Note (optional)" value={notes[r.id] || ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} />
+                <button onClick={() => decide(r, 'approve')}>Approve</button> <button onClick={() => decide(r, 'reject')}>Reject</button>
+              </div>
+            )}
+          </ReturnRow>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+// Admin tab: final decision, then the refund.
+export function AdminReturns() {
+  const [list, setList] = useState(null);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState('');
+  const load = () => api('/orders/returns/all').then((r) => setList(r.returns)).catch(setError);
+  useEffect(() => { load(); }, []);
+  async function refund(r) {
+    await api('/payments/refund', { method: 'POST', body: { orderId: r.orderId, returnId: r.id, reason: `Return ${r.number}` } });
+  }
+  async function approve(r) {
+    setError(null); setNotice('');
+    try {
+      await api(`/orders/returns/${r.id}/admin`, { method: 'PUT', body: { decision: 'approve' } });
+      await refund(r); setNotice(`${r.number} approved and refunded.`);
+    } catch (e) { setError(e); }
+    load();
+  }
+  async function retry(r) {
+    setError(null); setNotice('');
+    try { await refund(r); setNotice(`${r.number} refunded.`); } catch (e) { setError(e); }
+    load();
+  }
+  async function reject(r) {
+    setError(null);
+    try { await api(`/orders/returns/${r.id}/admin`, { method: 'PUT', body: { decision: 'reject', note: window.prompt('Why are you rejecting it?') || '' } }); } catch (e) { setError(e); }
+    load();
+  }
+  return (
+    <div>
+      <h2>Returns</h2>
+      <ErrorNote error={error} />
+      {notice && <p className="note-ok">{notice}</p>}
+      {list && list.length === 0 && <p>No returns yet.</p>}
+      <ul className="lines">
+        {(list || []).map((r) => (
+          <ReturnRow key={r.id} r={r}>
+            {['seller_approved', 'seller_rejected', 'requested'].includes(r.status) && <div><button onClick={() => approve(r)}>Approve and refund</button> <button onClick={() => reject(r)}>Reject</button></div>}
+            {r.status === 'approved' && <div><button onClick={() => retry(r)}>Retry refund</button></div>}
+          </ReturnRow>
+        ))}
+      </ul>
+    </div>
+  );
+}
