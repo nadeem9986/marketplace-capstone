@@ -39,3 +39,8 @@ button.link { background: none; color: #2457c5; padding: 0 4px; }
 .steps { display: flex; gap: 12px; list-style: none; padding: 0; flex-wrap: wrap; }
 .steps li { padding: 4px 10px; border-radius: 12px; background: #e4e7ec; color: #7b8794; }
 .steps li.done { background: #2457c5; color: #fff; }
+
+.note-ok { color: #0a7a3d; font-weight: 600; }
+.invoice table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
+.invoice th, .invoice td { text-align: left; padding: .4rem; border-bottom: 1px solid #ddd; }
+@media print { header, nav, button, .invoice > a { display: none; } }
