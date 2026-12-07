@@ -1,0 +1,63 @@
+# Requirement checklist
+
+Every line of the capstone brief, the phase that delivers it, the test that proves it, and today's status.
+Status words: **done** (built and tests run and pass), **todo** (not built yet), **untested** (built, but could not be run here).
+Updated at the end of every phase.
+
+| # | Requirement (from the brief) | Phase | Proof | Status |
+| --- | --- | --- | --- | --- |
+| 1.1 | Roles: customer, seller, admin (plus support staff) | 2 | services/user tests, smoke-user | done |
+| 1.2 | Register and login with JWT | 2 | services/user tests, smoke-user | done |
+| 1.3 | Profile, addresses, preferences | 2 | services/user tests (preferences: check in Phase 4 UI) | done (preferences todo) |
+| 1.4 | Role-based access control | 2, 3 | 401/403 tests in user and product | done |
+| 1.5 | Passwords stored hashed | 2 | user tests | done |
+| 2.1 | Seller add/edit/remove products | 3 | product tests, smoke-product | done |
+| 2.2 | Product fields: name, description, images, price, category, stock, variants | 3 | product tests (image upload UI: Phase 4) | done (image upload todo) |
+| 2.3 | Categories and subcategories | 3 | categories tests | done |
+| 2.4 | Search and filter: name, category, price, rating | 3 | search tests | done |
+| 2.5 | Reviews and ratings (purchased products) | 3, 5 | reviews tests; verified-purchase flag needs orders | done (purchase check todo) |
+| 3.1 | Shopping cart | 5 | todo | todo |
+| 3.2 | Wishlist | 3, 4 | wishlist tests | done (UI todo) |
+| 3.3 | Related and trending products | 3, 4 | search tests | done (UI todo) |
+| 3.4 | Inventory tracking / stock updates | 3, 5 | stock tests; order link in Phase 5 | done (order link todo) |
+| 3.5 | Order summary with tax and shipping | 5, 8 | todo | todo |
+| 4.1 | Place order with many items | 5 | todo | todo |
+| 4.2 | Status: Pending, Confirmed, Shipped, Delivered, Cancelled | 5 | todo | todo |
+| 4.3 | Order history | 5 | todo | todo |
+| 4.4 | Seller order dashboard | 5 | todo | todo |
+| 4.5 | Cancellation and returns in a time window | 5, 9 | todo | todo |
+| 5.1 | Razorpay (test mode) | 6 | todo | todo |
+| 5.2 | Cards, UPI, net banking, wallets | 6 | Razorpay checkout offers them | todo |
+| 5.3 | Payment status success/pending/failed | 6 | todo | todo |
+| 5.4 | Invoice on success | 6 | todo | todo |
+| 5.5 | Refunds | 6, 9 | todo | todo |
+| 5.6 | Webhooks | 6 | todo | todo |
+| 6.1 | Live chat over WebSocket | 7 | todo | todo |
+| 6.2 | Customer starts chat | 7 | todo | todo |
+| 6.3 | Support agent dashboard, many chats | 7 | todo | todo |
+| 6.4 | Chat history | 7 | todo | todo |
+| 6.5 | Tickets | 7 | todo | todo |
+| 7.1 | Sales and revenue reports | 8 | todo | todo |
+| 7.2 | Seller performance | 8 | todo | todo |
+| 7.3 | Customer analytics | 8 | todo | todo |
+| 7.4 | Product analytics, low-stock alerts | 8 | todo | todo |
+| 7.5 | Order analytics | 8 | todo | todo |
+| 7.6 | Revenue dashboard with charts | 8 | todo | todo |
+| 8.1 | Admin: view, activate, deactivate users | 2, 8 | user tests (UI todo) | done (UI todo) |
+| 8.2 | Seller approval | 2, 8 | user tests, smoke | done (UI todo) |
+| 8.3 | Product moderation | 3, 8 | product tests (admin remove) | done (UI todo) |
+| 8.4 | Category management | 3, 8 | categories tests | done (UI todo) |
+| 8.5 | Platform settings: tax, shipping, commission | 8 | todo | todo |
+| 8.6 | Dispute resolution | 8, 9 | todo | todo |
+| T.1 | Five microservices | 2 to 8 | one folder each | user, product done |
+| T.2 | MongoDB with indexes | 10 | needs a real MongoDB | untested |
+| T.3 | Event-driven order status updates | 5, 7 | todo | todo |
+| T.4 | Docker per service, Docker Compose | 1 to 10 | files written, Docker not available here | untested |
+| T.5 | Env-based config, no secrets in git | all | .env.example, .gitignore | done |
+| T.6 | API docs for each service | all | openapi.yaml per service | user, product done |
+| T.7 | Database schema diagrams | 10 | todo | todo |
+| T.8 | Deployment guide | 10 | todo | todo |
+| T.9 | Responsive React web app | 4 to 9 | todo | todo |
+| T.10 | React Native mobile app | after web | todo | todo |
+| T.11 | Python in the backend ("MERN + Python") | 8 | analytics report job | todo |
+| D.1 | Demo scenarios and testing evidence | 10 | todo | todo |
