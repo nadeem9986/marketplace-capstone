@@ -4,7 +4,7 @@ import { api, money } from '../api.js';
 import { useAuth } from '../auth.jsx';
 import { ErrorNote } from '../components.jsx';
 
-export const statusLabel = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled' };
+export const statusLabel = { pending: 'Pending', confirmed: 'Confirmed', shipped: 'Shipped', delivered: 'Delivered', cancelled: 'Cancelled', returned: 'Returned' };
 
 export default function Orders() {
   const { user, loading } = useAuth();
