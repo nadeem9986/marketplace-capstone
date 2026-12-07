@@ -58,7 +58,7 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'}  
   check('get product by id', r.status === 200 && r.body.product.id === product.id);
 
   r = await call(`/products/${product.id}/reviews`, { method: 'POST', token: customer, body: { rating: 5, comment: 'Nice' } });
-  check('customer reviews product', r.status === 201, JSON.stringify(r));
+  check('review without buying is refused (verified purchase)', r.status === 403 && r.body.error.code === 'NOT_PURCHASED', JSON.stringify(r));
 
   r = await call(`/products/wishlist/${product.id}`, { method: 'PUT', token: customer });
   check('add to wishlist', r.status === 204, JSON.stringify(r));
