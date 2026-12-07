@@ -34,27 +34,34 @@ services:
     build: ./services/product
     restart: unless-stopped
     environment:
+      MONGO_URL: mongodb://mongo:27017
       SERVICE_NAME: product-service
       PORT: "3000"
       NODE_ENV: production
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env and set JWT_SECRET}
       INTERNAL_KEY: ${INTERNAL_KEY:?Copy .env.example to .env and set INTERNAL_KEY}
       ORDER_SERVICE_URL: http://order-service:3000
+    depends_on:
+      mongo: { condition: service_healthy }
   order-service:
     build: ./services/order
     restart: unless-stopped
     environment:
+      MONGO_URL: mongodb://mongo:27017
       SERVICE_NAME: order-service
       PORT: "3000"
       NODE_ENV: production
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env and set JWT_SECRET}
       INTERNAL_KEY: ${INTERNAL_KEY:?Copy .env.example to .env and set INTERNAL_KEY}
       PRODUCT_SERVICE_URL: http://product-service:3000
-    depends_on: [product-service]
+    depends_on:
+      product-service: { condition: service_started }
+      mongo: { condition: service_healthy }
   payment-service:
     build: ./services/payment
     restart: unless-stopped
     environment:
+      MONGO_URL: mongodb://mongo:27017
       SERVICE_NAME: payment-service
       PORT: "3000"
       NODE_ENV: production
@@ -64,11 +71,14 @@ services:
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
-    depends_on: [order-service]
+    depends_on:
+      order-service: { condition: service_started }
+      mongo: { condition: service_healthy }
   support-service:
     build: ./services/support
     restart: unless-stopped
     environment:
+      MONGO_URL: mongodb://mongo:27017
       SERVICE_NAME: analytics-support-service
       PORT: "3000"
       NODE_ENV: production
@@ -77,7 +87,11 @@ services:
       ORDER_SERVICE_URL: http://order-service:3000
       USER_SERVICE_URL: http://user-service:3000
       PRODUCT_SERVICE_URL: http://product-service:3000
-    depends_on: [order-service, user-service, product-service]
+    depends_on:
+      order-service: { condition: service_started }
+      user-service: { condition: service_started }
+      product-service: { condition: service_started }
+      mongo: { condition: service_healthy }
 
   gateway:
     build: ./gateway
