@@ -62,3 +62,14 @@ test('query string on the bare prefix keeps a leading slash: /api/users?x=1 -> /
   assert.strictEqual(seen[0].url, '/?x=1');
   backend.close(); gw.close();
 });
+
+test('internal service-to-service paths are blocked at the gateway, even when disguised', async () => {
+  const { seen, backend, gw, base } = await setup();
+  for (const path of ['/api/users/internal/x', '/api/users/internal', '/api/users//internal/x', '/api/users/%69nternal/x', '/api/users/a/../internal/x', '/api/users/INTERNAL/x', '/api/users/internal%2Fx']) {
+    const res = await fetch(base + path);
+    assert.strictEqual(res.status, 404, path);
+  }
+  assert.strictEqual(seen.length, 0);
+  assert.strictEqual((await fetch(`${base}/api/users/internals-are-fine`)).status, 200);
+  backend.close(); gw.close();
+});
