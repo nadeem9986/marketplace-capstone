@@ -11,14 +11,14 @@ const SERVICES = [
   { name: 'user-service', port: 3001, dir: 'services/user', env: { SEED_DEMO: 'true', JWT_SECRET: DEV_JWT_SECRET } },
   { name: 'product-service', port: 3002, dir: 'services/product', env: { SEED_DEMO: 'true', JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY } },
   { name: 'order-service', port: 3003, dir: 'services/order', env: { JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY, PRODUCT_SERVICE_URL: 'http://localhost:3002' } },
-  { name: 'payment-service', port: 3004, dir: 'services/template' },
+  { name: 'payment-service', port: 3004, dir: 'services/payment', env: { JWT_SECRET: DEV_JWT_SECRET, INTERNAL_KEY: DEV_INTERNAL_KEY, ORDER_SERVICE_URL: 'http://localhost:3003', ALLOW_MOCK_PAY: 'true' } },
   { name: 'analytics-support-service', port: 3005, dir: 'services/template' },
 ];
 
 // Settings that must never leak from the terminal into a child.
 const LEAK_KEYS = [
   'PORT', 'SERVICE_NAME', 'JWT_SECRET', 'INTERNAL_KEY', 'NODE_ENV', 'MONGO_URL', 'MONGO_DB', 'ADMIN_EMAIL', 'ADMIN_PASSWORD', 'SEED_DEMO',
-  'USER_SERVICE_URL', 'PRODUCT_SERVICE_URL', 'ORDER_SERVICE_URL', 'PAYMENT_SERVICE_URL', 'SUPPORT_SERVICE_URL',
+  'ALLOW_MOCK_PAY', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'RAZORPAY_WEBHOOK_SECRET', 'USER_SERVICE_URL', 'PRODUCT_SERVICE_URL', 'ORDER_SERVICE_URL', 'PAYMENT_SERVICE_URL', 'SUPPORT_SERVICE_URL',
 ];
 
 function cleanBase(parentEnv) {
