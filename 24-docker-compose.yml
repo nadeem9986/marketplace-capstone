@@ -1,0 +1,66 @@
+# Starts the whole system:  docker compose up --build
+# Open http://localhost:8080/api/users/health (and products, orders, payments, support)
+# Phase 1: the five services are copies of services/template. Each gets its own folder when its phase starts.
+x-service: &service
+  build: ./services/template
+  restart: unless-stopped
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand({ ping: 1 }).ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  user-service:
+    build: ./services/user
+    restart: unless-stopped
+    environment:
+      SERVICE_NAME: user-service
+      PORT: "3000"
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env and set JWT_SECRET}
+      MONGO_URL: mongodb://mongo:27017
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      mongo: { condition: service_healthy }
+  product-service:
+    build: ./services/product
+    restart: unless-stopped
+    environment:
+      SERVICE_NAME: product-service
+      PORT: "3000"
+      NODE_ENV: production
+      JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env and set JWT_SECRET}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Copy .env.example to .env and set INTERNAL_KEY}
+  order-service:
+    <<: *service
+    environment: { SERVICE_NAME: order-service, PORT: "3000" }
+  payment-service:
+    <<: *service
+    environment: { SERVICE_NAME: payment-service, PORT: "3000" }
+  support-service:
+    <<: *service
+    environment: { SERVICE_NAME: analytics-support-service, PORT: "3000" }
+
+  gateway:
+    build: ./gateway
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      USER_SERVICE_URL: http://user-service:3000
+      PRODUCT_SERVICE_URL: http://product-service:3000
+      ORDER_SERVICE_URL: http://order-service:3000
+      PAYMENT_SERVICE_URL: http://payment-service:3000
+      SUPPORT_SERVICE_URL: http://support-service:3000
+    depends_on: [user-service, product-service, order-service, payment-service, support-service]
+
+volumes:
+  mongo-data:
