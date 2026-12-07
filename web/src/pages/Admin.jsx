@@ -1,3 +1,4 @@
+import { AdminReturns } from './Returns.jsx';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../api.js';
@@ -136,7 +137,7 @@ function Catalogue() {
   );
 }
 
-const TABS = { dashboard: ['Dashboard', Dashboard], users: ['Users and sellers', Users], settings: ['Platform settings', Settings], catalogue: ['Catalogue', Catalogue] };
+const TABS = { dashboard: ['Dashboard', Dashboard], users: ['Users and sellers', Users], settings: ['Platform settings', Settings], catalogue: ['Catalogue', Catalogue], returns: ['Returns', AdminReturns] };
 
 export default function Admin() {
   const { user, loading } = useAuth();
