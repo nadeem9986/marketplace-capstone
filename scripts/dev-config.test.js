@@ -64,3 +64,10 @@ test('order service runs from services/order with the shared secret and its own 
   assert.strictEqual(kids['order-service'].env.INTERNAL_KEY, kids['product-service'].env.INTERNAL_KEY);
   assert.strictEqual(kids['order-service'].env.PRODUCT_SERVICE_URL, 'http://localhost:3002');
 });
+
+test('DEV_MONGO_URL turns on MongoDB for every service; a stray MONGO_URL does nothing', () => {
+  const on = byLabel(buildChildren({ DEV_MONGO_URL: 'mongodb://127.0.0.1:27017' }));
+  for (const name of ['user-service', 'product-service', 'order-service', 'payment-service', 'analytics-support-service']) assert.strictEqual(on[name].env.MONGO_URL, 'mongodb://127.0.0.1:27017');
+  const off = byLabel(buildChildren({ MONGO_URL: 'mongodb://stray:27017' }));
+  assert.strictEqual(off['order-service'].env.MONGO_URL, undefined);
+});
