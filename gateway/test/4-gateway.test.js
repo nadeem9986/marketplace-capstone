@@ -1,0 +1,64 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const http = require('node:http');
+const { createGateway } = require('../src/gateway');
+
+function listen(server) {
+  return new Promise((r) => server.listen(0, () => r(server)));
+}
+
+async function setup() {
+  const seen = [];
+  const backend = await listen(http.createServer((req, res) => {
+    seen.push({ url: req.url, id: req.headers['x-request-id'] });
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ status: 'ok', service: 'fake' }));
+  }));
+  const gw = await listen(createGateway({
+    routes: { '/api/users': `http://127.0.0.1:${backend.address().port}`, '/api/dead': 'http://127.0.0.1:1' },
+  }));
+  return { seen, backend, gw, base: `http://127.0.0.1:${gw.address().port}` };
+}
+
+test('forwards /api/users/health to the service as /health with a request id', async () => {
+  const { seen, backend, gw, base } = await setup();
+  const res = await fetch(`${base}/api/users/health`);
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual((await res.json()).service, 'fake');
+  assert.strictEqual(seen[0].url, '/health');
+  assert.ok(seen[0].id);
+  assert.strictEqual(res.headers.get('x-request-id'), seen[0].id);
+  backend.close(); gw.close();
+});
+
+test('unknown path gives 404 NO_ROUTE', async () => {
+  const { backend, gw, base } = await setup();
+  const res = await fetch(`${base}/api/unknown/x`);
+  assert.strictEqual(res.status, 404);
+  assert.strictEqual((await res.json()).error.code, 'NO_ROUTE');
+  backend.close(); gw.close();
+});
+
+test('service down gives 502 BAD_GATEWAY', async () => {
+  const { backend, gw, base } = await setup();
+  const res = await fetch(`${base}/api/dead/health`);
+  assert.strictEqual(res.status, 502);
+  assert.strictEqual((await res.json()).error.code, 'BAD_GATEWAY');
+  backend.close(); gw.close();
+});
+
+test('gateway has its own /health', async () => {
+  const { backend, gw, base } = await setup();
+  const res = await fetch(`${base}/health`);
+  assert.strictEqual((await res.json()).service, 'gateway');
+  backend.close(); gw.close();
+});
+
+test('query string on the bare prefix keeps a leading slash: /api/users?x=1 -> /?x=1', async () => {
+  const { seen, backend, gw, base } = await setup();
+  const res = await fetch(`${base}/api/users?x=1`);
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(seen[0].url, '/?x=1');
+  backend.close(); gw.close();
+});
