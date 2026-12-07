@@ -13,7 +13,7 @@ function createMemoryStore() {
       return users.get(id) || null;
     },
     async insert(user) {
-      const doc = { ...user, id: crypto.randomUUID() };
+      const doc = { ...user, id: user.id || crypto.randomUUID() };
       users.set(doc.id, doc);
       return doc;
     },
