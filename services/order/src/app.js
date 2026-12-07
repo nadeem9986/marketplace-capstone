@@ -52,6 +52,7 @@ function createApp({ orderService, jwtSecret, internalKey, serviceName = 'order-
 
     ['GET', /^\/internal\/orders\/([\w-]+)$/, async ({ req, params }) => { internal(req); return [200, { order: await orderService.getInternal(params[0]) }]; }],
     ['POST', /^\/internal\/orders\/([\w-]+)\/paid$/, async ({ req, params, body }) => { internal(req); return [200, { order: await orderService.markPaid(params[0], body.paymentId) }]; }],
+    ['POST', /^\/internal\/orders\/([\w-]+)\/refunded$/, async ({ req, params, body }) => { internal(req); return [200, { order: await orderService.markRefunded(params[0], body.refundId) }]; }],
     ['POST', /^\/internal\/orders\/([\w-]+)\/payment-failed$/, async ({ req, params }) => { internal(req); return [200, { order: await orderService.markPaymentFailed(params[0]) }]; }],
 
     ['POST', /^\/$/, async ({ req, body }) => [201, { order: await orderService.placeOrder(customer(req), body) }]],
