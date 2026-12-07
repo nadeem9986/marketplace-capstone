@@ -41,3 +41,17 @@ test('unrelated settings like PATH still pass through', () => {
   const kids = byLabel(buildChildren({ PATH: '/bin' }));
   assert.strictEqual(kids['gateway'].env.PATH, '/bin');
 });
+
+test('user and product services share the same JWT secret in dev, and a leftover one is ignored', () => {
+  const kids = byLabel(buildChildren({ JWT_SECRET: 'leftover-secret-from-terminal', INTERNAL_KEY: 'leftover' }));
+  assert.ok(kids['user-service'].env.JWT_SECRET.length >= 16);
+  assert.strictEqual(kids['user-service'].env.JWT_SECRET, kids['product-service'].env.JWT_SECRET);
+  assert.notStrictEqual(kids['product-service'].env.JWT_SECRET, 'leftover-secret-from-terminal');
+  assert.ok(kids['product-service'].env.INTERNAL_KEY.length >= 16);
+  assert.strictEqual(kids['gateway'].env.JWT_SECRET, undefined);
+});
+
+test('the product service runs from services/product', () => {
+  const kids = byLabel(buildChildren({}));
+  assert.strictEqual(kids['product-service'].dir, 'services/product');
+});
