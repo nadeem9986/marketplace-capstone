@@ -15,7 +15,7 @@ Updated at the end of every phase.
 | 2.2 | Product fields: name, description, images, price, category, stock, variants | 3 | product tests (image upload UI: Phase 4) | done (image upload todo) |
 | 2.3 | Categories and subcategories | 3 | categories tests | done |
 | 2.4 | Search and filter: name, category, price, rating | 3, 4 | search tests, web search test | done |
-| 2.5 | Reviews and ratings (purchased products) | 3, 5 | reviews tests; verified-purchase flag needs orders | done (purchase check todo) |
+| 2.5 | Reviews and ratings (purchased products) | 3, 5 | reviews tests incl. verified purchase, smoke-returns | done |
 | 3.1 | Shopping cart | 5 | order cart tests, smoke-order, web cart tests | done |
 | 3.2 | Wishlist | 3, 4 | wishlist tests, web page tests | done |
 | 3.3 | Related and trending products | 3, 4 | search tests, web shop test | done |
@@ -25,12 +25,12 @@ Updated at the end of every phase.
 | 4.2 | Status: Pending, Confirmed, Shipped, Delivered, Cancelled | 5 | lifecycle tests | done (live push updates: Phase 7) |
 | 4.3 | Order history | 5 | order tests, web orders page | done |
 | 4.4 | Seller order dashboard | 5 | lifecycle tests, web seller test | done |
-| 4.5 | Cancellation and returns in a time window | 5, 9 | cancel tests done; returns todo | cancel done, returns todo |
+| 4.5 | Cancellation and returns in a time window | 5, 9 | cancel tests, order returns tests (window), smoke-returns | done |
 | 5.1 | Razorpay (test mode) | 6 | Built (practice mode tested; real Razorpay test keys not yet run) | Payment unit tests, smoke-payment |
 | 5.2 | Cards, UPI, net banking, wallets | 6 | Razorpay checkout offers them (needs test keys to see) | Manual, with keys |
 | 5.3 | Payment status success/pending/failed | 6 | Done | Payment tests |
 | 5.4 | Invoice on success | 6 | Done (invoice page, print/save as PDF) | Payment tests, web test |
-| 5.5 | Refunds | 6, 9 | Admin full refund done; return refunds in Phase 9 | Payment tests, smoke-payment |
+| 5.5 | Refunds | 6, 9 | Payment tests, smoke-payment, smoke-returns | done |
 | 5.6 | Webhooks | 6 | Done (signature check, repeat-safe) | Payment tests |
 | 6.1 | Live chat over WebSocket | 7 | Done (own small WebSocket server, through the gateway) | Support chat tests, gateway test, smoke-support |
 | 6.2 | Customer starts chat | 7 | Done (also from an order page) | Support tests, web test |
@@ -48,7 +48,7 @@ Updated at the end of every phase.
 | 8.3 | Product moderation | 3, 8 | Done (Admin, Catalogue tab, remove listing) | product tests; web screen not click-tested |
 | 8.4 | Category management | 3, 8 | Done (Admin, Catalogue tab, add/delete) | categories tests; web screen not click-tested |
 | 8.5 | Platform settings: tax, shipping, commission | 8 | Done (Admin, Platform settings) | order tests, web test, smoke-analytics |
-| 8.6 | Dispute resolution | 8, 9 | todo | todo |
+| 8.6 | Dispute resolution | 8, 9 | support disputes tests, smoke-returns, web tests | done |
 | T.1 | Five microservices | 2 to 8 | one folder each | user, product, order done |
 | T.2 | MongoDB with indexes | 10 | needs a real MongoDB | untested |
 | T.3 | Event-driven order status updates | 5, 7 | todo | todo |
