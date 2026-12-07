@@ -112,3 +112,13 @@ test('payment service can mark a paid order refunded; unpaid cannot', async () =
   assert.strictEqual((await app.call('POST', `/internal/orders/${o.id}/refunded`, { body: {} })).status, 403);
   app.close();
 });
+
+test('internal order list needs the key and returns every order', async () => {
+  const app = await startApp();
+  await app.add(app.tokens.customer, 'pan', 1);
+  await app.place();
+  assert.strictEqual((await app.call('GET', '/internal/orders')).status, 403);
+  const r = await app.call('GET', '/internal/orders', { headers: { 'x-internal-key': app.KEY } });
+  assert.strictEqual(r.body.orders.length, 1);
+  app.close();
+});
