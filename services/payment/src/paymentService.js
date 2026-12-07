@@ -94,7 +94,8 @@ function createPaymentService({ razorpay, orders, now = () => new Date() }) {
     await ownOrder(user, orderId);
     const p = payments.get(orderId);
     if (!p) throw notFound('No payment for this order');
-    return { ...p, refund: refunds.get(orderId) || null };
+    const list = refunds.get(orderId) || [];
+    return { ...p, refund: list.length ? list[list.length - 1] : null, refunds: list };
   }
 
   async function getInvoice(user, orderId) {
@@ -104,21 +105,34 @@ function createPaymentService({ razorpay, orders, now = () => new Date() }) {
     return inv;
   }
 
-  // Admin refunds the full amount of a paid order that was cancelled (or any paid order, by decision).
-  async function refund(user, orderId, reason) {
-    const o = await orders.getOrder(orderId);
+  // Admin refunds money. Two kinds:
+  //  - a return the seller and admin approved (returnId): the amount comes from that return, never from the caller
+  //  - a whole order (cancelled after payment): everything not yet refunded
+  async function refund(user, orderId, reason, returnId) {
     const p = payments.get(orderId);
-    if (!p || p.status !== 'paid') throw conflict('NOT_PAID', 'Only paid orders can be refunded');
-    if (refunds.has(orderId)) throw conflict('ALREADY_REFUNDED', 'This order was already refunded');
-    const r = await razorpay.refund({ razorpayPaymentId: p.razorpayPaymentId, amountPaise: p.amountPaise });
-    const rec = { id: r.id, orderId, amount: p.amount, reason: String(reason || '').slice(0, 200), status: r.status || 'processed', by: user.sub, at: now().toISOString() };
-    refunds.set(orderId, rec);
-    p.status = 'refunded';
-    await orders.markRefunded(orderId, r.id);
+    if (!p || !['paid', 'partially_refunded'].includes(p.status)) throw conflict('NOT_PAID', 'Only paid orders can be refunded');
+    const remaining = p.amountPaise - (p.refundedPaise || 0);
+    if (remaining <= 0) throw conflict('ALREADY_REFUNDED', 'This order was already refunded');
+    let ret = null; let amountPaise = remaining;
+    if (returnId) {
+      ret = await orders.getReturn(returnId);
+      if (ret.orderId !== orderId) throw bad('RETURN_MISMATCH', 'This return belongs to another order');
+      if (ret.status === 'refunded') throw conflict('ALREADY_REFUNDED', 'This return was already refunded');
+      if (ret.status !== 'approved') throw conflict('NOT_APPROVED', 'The return must be approved first');
+      amountPaise = Math.round(ret.amount * 100);
+      if (amountPaise > remaining) throw conflict('TOO_MUCH', 'Refund is more than what is left to refund');
+    }
+    const r = await razorpay.refund({ razorpayPaymentId: p.razorpayPaymentId, amountPaise });
+    const rec = { id: r.id, orderId, returnId: returnId || null, amount: amountPaise / 100, reason: String(reason || '').slice(0, 200), status: r.status || 'processed', by: user.sub, at: now().toISOString() };
+    refunds.set(orderId, [...(refunds.get(orderId) || []), rec]);
+    p.refundedPaise = (p.refundedPaise || 0) + amountPaise;
+    p.status = p.refundedPaise >= p.amountPaise ? 'refunded' : 'partially_refunded';
+    if (ret) await orders.returnRefunded(returnId, r.id, rec.amount);
+    else await orders.markRefunded(orderId, r.id, rec.amount);
     return rec;
   }
 
-  const listRefundable = async () => [...payments.values()].filter((p) => p.status === 'paid' && !refunds.has(p.orderId));
+  const listRefundable = async () => [...payments.values()].filter((p) => ['paid', 'partially_refunded'].includes(p.status) && (p.refundedPaise || 0) < p.amountPaise);
   return { createPayment, verify, webhook, getPayment, getInvoice, refund, listRefundable, _payments: payments };
 }
 module.exports = { createPaymentService };
