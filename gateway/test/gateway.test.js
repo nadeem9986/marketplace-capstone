@@ -73,3 +73,21 @@ test('internal service-to-service paths are blocked at the gateway, even when di
   assert.strictEqual((await fetch(`${base}/api/users/internals-are-fine`)).status, 200);
   backend.close(); gw.close();
 });
+
+test('passes WebSocket connections through to the service (live chat)', async () => {
+  const { createApp } = require('../../services/support/src/app');
+  const { createSupportService } = require('../../services/support/src/supportService');
+  const { signToken } = require('../../services/support/src/jwt');
+  const secret = 'test-secret-at-least-16-chars';
+  const svc = await listen(createApp({ supportService: createSupportService(), jwtSecret: secret }));
+  const gw = await listen(createGateway({ routes: { '/api/support': `http://127.0.0.1:${svc.address().port}` } }));
+  const token = signToken({ sub: 'c1', role: 'customer' }, secret, 60);
+  const ws = new WebSocket(`ws://127.0.0.1:${gw.address().port}/api/support/ws?token=${token}`);
+  const first = await new Promise((resolve, reject) => { ws.onmessage = (e) => resolve(JSON.parse(e.data)); ws.onerror = () => reject(new Error('ws failed')); setTimeout(() => reject(new Error('timeout')), 3000); });
+  assert.strictEqual(first.type, 'hello');
+  assert.strictEqual(first.user.id, 'c1');
+  const bad = new WebSocket(`ws://127.0.0.1:${gw.address().port}/api/support/ws?token=bad`);
+  await new Promise((resolve) => { bad.onerror = resolve; bad.onclose = resolve; });
+  ws.close();
+  gw.closeAllConnections(); svc.closeAllConnections(); gw.close(); svc.close();
+});
