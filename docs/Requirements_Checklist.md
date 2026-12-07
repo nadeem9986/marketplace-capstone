@@ -26,16 +26,16 @@ Updated at the end of every phase.
 | 4.3 | Order history | 5 | order tests, web orders page | done |
 | 4.4 | Seller order dashboard | 5 | lifecycle tests, web seller test | done |
 | 4.5 | Cancellation and returns in a time window | 5, 9 | cancel tests, order returns tests (window), smoke-returns | done |
-| 5.1 | Razorpay (test mode) | 6 | Built (practice mode tested; real Razorpay test keys not yet run) | Payment unit tests, smoke-payment |
-| 5.2 | Cards, UPI, net banking, wallets | 6 | Razorpay checkout offers them (needs test keys to see) | Manual, with keys |
-| 5.3 | Payment status success/pending/failed | 6 | Done | Payment tests |
-| 5.4 | Invoice on success | 6 | Done (invoice page, print/save as PDF) | Payment tests, web test |
+| 5.1 | Razorpay (test mode) | 6 | Payment unit tests, smoke-payment (practice mode); real Razorpay test keys not yet run | built, real keys untested |
+| 5.2 | Cards, UPI, net banking, wallets | 6 | Razorpay checkout offers them (needs test keys to see) | untested (needs keys) |
+| 5.3 | Payment status success/pending/failed | 6 | Payment tests | done |
+| 5.4 | Invoice on success | 6 | Payment tests, web test (invoice page, print/save as PDF) | done |
 | 5.5 | Refunds | 6, 9 | Payment tests, smoke-payment, smoke-returns | done |
-| 5.6 | Webhooks | 6 | Done (signature check, repeat-safe) | Payment tests |
+| 5.6 | Webhooks | 6 | Payment tests (signature check, repeat-safe) | done |
 | 6.1 | Live chat over WebSocket | 7 | Done (own small WebSocket server, through the gateway) | Support chat tests, gateway test, smoke-support |
 | 6.2 | Customer starts chat | 7 | Done (also from an order page) | Support tests, web test |
 | 6.3 | Support agent dashboard, many chats | 7 | Done (live alert for new chats) | Web test, smoke-support |
-| 6.4 | Chat history | 7 | Done (kept in memory; MongoDB in Phase 10) | Ticket tests |
+| 6.4 | Chat history | 7, 10 | Ticket tests; saved in MongoDB when MONGO_URL is set (run on Linux) | done |
 | 6.5 | Tickets | 7 | Done (open, in progress, resolved, reopen) | Ticket tests |
 | 7.1 | Sales and revenue reports | 8 | Done (revenue by day, average order, commission) | analytics tests, smoke-analytics, Python report tests |
 | 7.2 | Seller performance | 8 | Done (admin table and seller own dashboard) | analytics API tests, web test |
@@ -49,15 +49,15 @@ Updated at the end of every phase.
 | 8.4 | Category management | 3, 8 | Done (Admin, Catalogue tab, add/delete) | categories tests; web screen not click-tested |
 | 8.5 | Platform settings: tax, shipping, commission | 8 | Done (Admin, Platform settings) | order tests, web test, smoke-analytics |
 | 8.6 | Dispute resolution | 8, 9 | support disputes tests, smoke-returns, web tests | done |
-| T.1 | Five microservices | 2 to 8 | one folder each | user, product, order done |
-| T.2 | MongoDB with indexes | 10 | needs a real MongoDB | untested |
-| T.3 | Event-driven order status updates | 5, 7 | todo | todo |
-| T.4 | Docker per service, Docker Compose | 1 to 10 | files written, Docker not available here | untested |
+| T.1 | Five microservices | 2 to 8 | user, product, order, payment, support-and-analytics, each in its own folder with its own tests, behind a gateway | done |
+| T.2 | MongoDB with indexes | 10 | Run against a real MongoDB 7 (Linux): all smokes pass, data survives restart. Indexes on users, products, reviews, wishlists. Order, payment, support use write-behind snapshots (no extra indexes) | done on Linux; Windows/Atlas untested |
+| T.3 | Event-driven order status updates | 5, 7 | Not built as events. Order status is read on demand. Chat and ticket updates are live over WebSocket | partial (gap) |
+| T.4 | Docker per service, Docker Compose | 1 to 10 | Dockerfiles and docker-compose.yml written and read through; Docker not available here | untested |
 | T.5 | Env-based config, no secrets in git | all | .env.example, .gitignore | done |
-| T.6 | API docs for each service | all | openapi.yaml per service | user, product done |
-| T.7 | Database schema diagrams | 10 | todo | todo |
-| T.8 | Deployment guide | 10 | todo | todo |
-| T.9 | Responsive React web app | 4 to 9 | web tests (browse, auth done; cart, orders, admin, chat todo) | in progress |
+| T.6 | API docs for each service | all | openapi.yaml exists for: user, product, order. Other services are described in their phase docs | partial |
+| T.7 | Database schema diagrams | 10 | docs/Schema.md (Mermaid diagrams, show on GitHub) | done |
+| T.8 | Deployment guide | 10 | docs/Deployment_Guide.md (a plan; not run on those hosts) | written, untested |
+| T.9 | Responsive React web app | 4 to 9 | 34 web tests with a fake server; never opened in a real browser here | built, click-through untested |
 | T.10 | React Native mobile app | 11 | mobile logic and API tests (11); screens written but NOT run on a phone | built, not run on a device |
-| T.11 | Python in the backend ("MERN + Python") | 8 | analytics report job | todo |
-| D.1 | Demo scenarios and testing evidence | 10 | todo | todo |
+| T.11 | Python in the backend ("MERN + Python") | 8 | scripts/reports/daily_report.py with 6 tests | done (Windows run untested) |
+| D.1 | Demo scenarios and testing evidence | 10 | docs/Demo_Scenarios.md, and the smoke scripts | done |
