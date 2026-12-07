@@ -58,6 +58,6 @@ Updated at the end of every phase.
 | T.7 | Database schema diagrams | 10 | todo | todo |
 | T.8 | Deployment guide | 10 | todo | todo |
 | T.9 | Responsive React web app | 4 to 9 | web tests (browse, auth done; cart, orders, admin, chat todo) | in progress |
-| T.10 | React Native mobile app | after web | todo | todo |
+| T.10 | React Native mobile app | 11 | mobile logic and API tests (11); screens written but NOT run on a phone | built, not run on a device |
 | T.11 | Python in the backend ("MERN + Python") | 8 | analytics report job | todo |
 | D.1 | Demo scenarios and testing evidence | 10 | todo | todo |
