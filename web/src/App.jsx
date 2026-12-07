@@ -1,3 +1,4 @@
+import { Support, TicketPage, AgentDashboard } from './pages/Support.jsx';
 import Invoice from './pages/Invoice.jsx';
 import { Link, NavLink, Route, Routes } from 'react-router-dom';
 import { useAuth } from './auth.jsx';
@@ -19,7 +20,8 @@ export default function App() {
         <Link to="/" className="brand">Marketplace</Link>
         <nav>
           <NavLink to="/">Shop</NavLink>
-          {user && user.role === 'customer' && <><NavLink to="/wishlist">Wishlist</NavLink><NavLink to="/cart">Cart</NavLink><NavLink to="/orders">Orders</NavLink></>}
+          {user && user.role === 'customer' && <><NavLink to="/wishlist">Wishlist</NavLink><NavLink to="/cart">Cart</NavLink><NavLink to="/orders">Orders</NavLink><NavLink to="/support">Help</NavLink></>}
+          {user && (user.role === 'support' || user.role === 'admin') && <NavLink to="/agent">Support dashboard</NavLink>}
           {user && user.role === 'seller' && <NavLink to="/seller/orders">Incoming orders</NavLink>}
           {user ? (
             <>
@@ -44,6 +46,9 @@ export default function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:id" element={<OrderDetail />} />
+          <Route path="/support" element={<Support />} />
+          <Route path="/support/:id" element={<TicketPage />} />
+          <Route path="/agent" element={<AgentDashboard />} />
           <Route path="/orders/:id/invoice" element={<Invoice />} />
           <Route path="/seller/orders" element={<SellerOrders />} />
           <Route path="*" element={<p>Page not found. <Link to="/">Back to shop</Link></p>} />
