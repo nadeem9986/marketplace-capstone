@@ -18,7 +18,7 @@ function createSupportService({ now = () => new Date() } = {}) {
       if (isStaff(c.user) || c.user.sub === ticket.customerId) c.send({ type, ticket: summary(ticket), message: message || undefined });
     }
   }
-  const summary = (t) => ({ id: t.id, number: t.number, subject: t.subject, orderId: t.orderId, status: t.status, customerId: t.customerId, customerName: t.customerName, assignedTo: t.assignedTo, assignedName: t.assignedName, createdAt: t.createdAt, updatedAt: t.updatedAt, lastMessage: t.messages.length ? t.messages[t.messages.length - 1].text : '' });
+  const summary = (t) => ({ id: t.id, number: t.number, subject: t.subject, orderId: t.orderId, type: t.type, resolution: t.resolution, openerRole: t.openerRole, status: t.status, customerId: t.customerId, customerName: t.customerName, assignedTo: t.assignedTo, assignedName: t.assignedName, createdAt: t.createdAt, updatedAt: t.updatedAt, lastMessage: t.messages.length ? t.messages[t.messages.length - 1].text : '' });
 
   function touch(t) { t.updatedAt = now().toISOString(); return t; }
   function find(user, id) {
@@ -27,18 +27,20 @@ function createSupportService({ now = () => new Date() } = {}) {
     return t;
   }
   function pushMessage(t, user, text) {
-    const m = { id: uid(), ticketId: t.id, senderId: user.sub, senderName: user.name || user.email || (isStaff(user) ? 'Support' : 'Customer'), senderRole: isStaff(user) ? 'support' : 'customer', text, at: now().toISOString() };
+    const m = { id: uid(), ticketId: t.id, senderId: user.sub, senderName: user.name || user.email || (isStaff(user) ? 'Support' : 'Customer'), senderRole: isStaff(user) ? 'support' : user.role, text, at: now().toISOString() };
     t.messages.push(m);
     return m;
   }
 
   function createTicket(user, body) {
-    if (user.role !== 'customer') throw forbidden('FORBIDDEN', 'Only customers open tickets');
+    // Customers open support tickets or formal disputes; sellers can only open disputes.
+    const type = body.type === 'dispute' ? 'dispute' : 'support';
+    if (user.role !== 'customer' && !(user.role === 'seller' && type === 'dispute')) throw forbidden('FORBIDDEN', user.role === 'seller' ? 'Sellers can open disputes only' : 'Only customers and sellers open tickets');
     const subject = clean(body.subject, 120); const text = clean(body.message, 2000);
     if (!subject) throw bad('SUBJECT_REQUIRED', 'Please add a short subject');
     if (!text) throw bad('MESSAGE_REQUIRED', 'Please describe the problem');
     const t0 = now().toISOString();
-    const t = { id: uid(), number: `TKT-${String(++counter).padStart(4, '0')}`, customerId: user.sub, customerName: user.name || user.email || 'Customer', subject, orderId: clean(body.orderId, 64) || null, status: 'open', assignedTo: null, assignedName: null, createdAt: t0, updatedAt: t0, messages: [] };
+    const t = { id: uid(), number: `TKT-${String(++counter).padStart(4, '0')}`, customerId: user.sub, customerName: user.name || user.email || (user.role === 'seller' ? 'Seller' : 'Customer'), openerRole: user.role, type, resolution: null, subject, orderId: clean(body.orderId, 64) || null, status: 'open', assignedTo: null, assignedName: null, createdAt: t0, updatedAt: t0, messages: [] };
     tickets.set(t.id, t);
     const m = pushMessage(t, user, text);
     emit('ticket:new', t, m);
@@ -75,12 +77,15 @@ function createSupportService({ now = () => new Date() } = {}) {
     t.assignedTo = user.sub; t.assignedName = user.name || user.email || 'Support'; t.status = 'in_progress';
     touch(t); emit('ticket', t); return t;
   }
-  function resolve(user, id) {
+  function resolve(user, id, rawNote) {
     if (!isStaff(user)) throw forbidden('FORBIDDEN', 'Support staff only');
     const t = find(user, id);
     if (t.status === 'resolved') return t;
+    const note = clean(rawNote, 1000);
+    if (t.type === 'dispute' && note.length < 5) throw bad('RESOLUTION_REQUIRED', 'Write a short resolution note for the dispute');
+    t.resolution = note || null;
     t.status = 'resolved'; if (!t.assignedTo) { t.assignedTo = user.sub; t.assignedName = user.name || user.email || 'Support'; }
-    pushMessage(t, user, 'This ticket was marked as resolved.');
+    pushMessage(t, user, t.type === 'dispute' ? `Dispute resolved: ${note}` : 'This ticket was marked as resolved.');
     touch(t); emit('ticket', t); return t;
   }
 
