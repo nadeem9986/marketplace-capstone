@@ -5,6 +5,7 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const { verifyToken } = require('./jwt');
 const { attach } = require('./ws');
+const analytics = require('./analytics');
 const { HttpError, bad, unauthorized, forbidden, notFound } = require('./errors');
 
 function log(fields) { console.log(JSON.stringify({ time: new Date().toISOString(), ...fields })); }
@@ -20,7 +21,7 @@ function readJson(req) {
   });
 }
 
-function createApp({ supportService, jwtSecret, serviceName = 'support-service' }) {
+function createApp({ supportService, jwtSecret, sources, serviceName = 'support-service' }) {
   function auth(req, roles) {
     const h = req.headers.authorization || '';
     const user = verifyToken(h.startsWith('Bearer ') ? h.slice(7) : '', jwtSecret);
@@ -29,9 +30,20 @@ function createApp({ supportService, jwtSecret, serviceName = 'support-service' 
     return user;
   }
   const any = ['customer', 'support', 'admin'];
+  const needSources = () => { if (!sources) throw notFound('Analytics is not set up'); return sources; };
   const routes = [
     ['GET', /^\/health$/, async () => [200, { status: 'ok', service: serviceName, time: new Date().toISOString() }]],
     ['GET', /^\/stats$/, async ({ req }) => { auth(req, ['support', 'admin']); return [200, { counts: supportService.counts() }]; }],
+    ['GET', /^\/analytics\/report$/, async ({ req }) => {
+      auth(req, ['admin']);
+      const src = needSources();
+      const [orders, users, products, categories, settings] = await Promise.all([src.orders(), src.users(req.headers.authorization), src.products(), src.categories(), src.settings()]);
+      return [200, { report: analytics.fullReport({ orders, users, products, categories, settings }) }];
+    }],
+    ['GET', /^\/analytics\/seller$/, async ({ req }) => {
+      const user = auth(req, ['seller']);
+      return [200, analytics.sellerDashboard(await needSources().orders(), user.sub)];
+    }],
     ['POST', /^\/tickets$/, async ({ req, body }) => [201, { ticket: supportService.createTicket(auth(req, ['customer']), body) }]],
     ['GET', /^\/tickets$/, async ({ req, url }) => [200, { tickets: supportService.list(auth(req, any), url.searchParams.get('status')) }]],
     ['GET', /^\/tickets\/([\w-]+)$/, async ({ req, params }) => [200, { ticket: supportService.get(auth(req, any), params[0]) }]],
