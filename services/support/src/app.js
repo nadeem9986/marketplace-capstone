@@ -29,7 +29,7 @@ function createApp({ supportService, jwtSecret, sources, serviceName = 'support-
     if (roles && !roles.includes(user.role)) throw forbidden('FORBIDDEN', 'Your role cannot do this');
     return user;
   }
-  const any = ['customer', 'support', 'admin'];
+  const any = ['customer', 'seller', 'support', 'admin'];
   const needSources = () => { if (!sources) throw notFound('Analytics is not set up'); return sources; };
   const routes = [
     ['GET', /^\/health$/, async () => [200, { status: 'ok', service: serviceName, time: new Date().toISOString() }]],
@@ -44,12 +44,12 @@ function createApp({ supportService, jwtSecret, sources, serviceName = 'support-
       const user = auth(req, ['seller']);
       return [200, analytics.sellerDashboard(await needSources().orders(), user.sub)];
     }],
-    ['POST', /^\/tickets$/, async ({ req, body }) => [201, { ticket: supportService.createTicket(auth(req, ['customer']), body) }]],
+    ['POST', /^\/tickets$/, async ({ req, body }) => [201, { ticket: supportService.createTicket(auth(req, ['customer', 'seller']), body) }]],
     ['GET', /^\/tickets$/, async ({ req, url }) => [200, { tickets: supportService.list(auth(req, any), url.searchParams.get('status')) }]],
     ['GET', /^\/tickets\/([\w-]+)$/, async ({ req, params }) => [200, { ticket: supportService.get(auth(req, any), params[0]) }]],
     ['POST', /^\/tickets\/([\w-]+)\/messages$/, async ({ req, params, body }) => [201, { message: supportService.addMessage(auth(req, any), params[0], body.text) }]],
     ['POST', /^\/tickets\/([\w-]+)\/claim$/, async ({ req, params }) => [200, { ticket: supportService.claim(auth(req, ['support', 'admin']), params[0]) }]],
-    ['POST', /^\/tickets\/([\w-]+)\/resolve$/, async ({ req, params }) => [200, { ticket: supportService.resolve(auth(req, ['support', 'admin']), params[0]) }]],
+    ['POST', /^\/tickets\/([\w-]+)\/resolve$/, async ({ req, params, body }) => [200, { ticket: supportService.resolve(auth(req, ['support', 'admin']), params[0], body.note) }]],
   ];
 
   const server = http.createServer(async (req, res) => {
