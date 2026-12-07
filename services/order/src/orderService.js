@@ -75,9 +75,11 @@ function createOrderService({ store, products, now = () => new Date() }) {
 
   // ---- orders ----
   function overallStatus(order) {
-    const live = order.items.filter((i) => i.status !== 'cancelled');
-    if (live.length === 0) return 'cancelled';
+    const active = order.items.filter((i) => i.status !== 'cancelled');
+    if (active.length === 0) return 'cancelled';
     if (order.paymentStatus !== 'paid') return 'pending';
+    const live = active.filter((i) => i.status !== 'returned');
+    if (live.length === 0) return 'returned';
     if (live.every((i) => i.status === 'delivered')) return 'delivered';
     if (live.every((i) => i.status === 'delivered' || i.status === 'shipped')) return 'shipped';
     return 'confirmed';
@@ -172,7 +174,7 @@ function createOrderService({ store, products, now = () => new Date() }) {
     if (!['shipped', 'delivered'].includes(status)) throw bad('INVALID_STATUS', 'Status must be shipped or delivered');
     const movable = mine.filter((i) => ITEM_STEPS[i.status] === status);
     if (movable.length === 0) throw conflict('INVALID_TRANSITION', `Your items cannot move to ${status} now`);
-    for (const i of movable) i.status = status;
+    for (const i of movable) { i.status = status; if (status === 'delivered') i.deliveredAt = now().toISOString(); }
     return sellerView(touch(o, `Seller marked items ${status}`), user.sub);
   }
 
@@ -192,14 +194,104 @@ function createOrderService({ store, products, now = () => new Date() }) {
     if (o.paymentStatus !== 'paid') o.paymentStatus = 'failed';
     return touch(o, 'Payment failed');
   }
-  async function markRefunded(id, refundId) {
+  async function markRefunded(id, refundId, amount) {
     const o = store.orders.get(id);
     if (!o) throw notFound('Order not found');
     if (o.paymentStatus !== 'paid') throw conflict('NOT_PAID', 'Order was not paid');
-    o.refundStatus = 'refunded'; o.refundId = refundId || null;
+    o.refundedAmount = round2((o.refundedAmount || 0) + (Number.isFinite(amount) ? amount : o.total - (o.refundedAmount || 0)));
+    o.refundStatus = o.refundedAmount >= o.total ? 'refunded' : 'partial'; o.refundId = refundId || null;
     return touch(o, 'Refund processed');
   }
   const getInternal = async (id) => { const o = store.orders.get(id); if (!o) throw notFound('Order not found'); return o; };
+
+
+  // ---- returns (brief: Use Case 5) ----
+  // customer asks -> seller reviews -> admin approves -> Payment service refunds -> items become "returned".
+  const returnsList = () => [...store.returns.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const retNumber = () => `RET-${String(store.returns.size + 1).padStart(4, '0')}`;
+
+  function findItems(o, ids) { return ids.map((id) => o.items.find((i) => i.id === id)); }
+
+  async function requestReturn(user, orderId, body) {
+    const o = store.orders.get(orderId);
+    if (!o || o.customerId !== user.sub) throw notFound('Order not found');
+    const ids = Array.isArray(body.itemIds) ? [...new Set(body.itemIds.map(String))] : [];
+    if (ids.length === 0) throw bad('ITEMS_REQUIRED', 'Choose at least one item to return');
+    const reason = String(body.reason || '').trim().slice(0, 500);
+    if (reason.length < 5) throw bad('REASON_REQUIRED', 'Please explain why you are returning this (at least 5 letters)');
+    const images = (Array.isArray(body.images) ? body.images : []).map(String).map((u) => u.trim()).filter(Boolean);
+    if (images.length > 3 || images.some((u) => !/^https?:\/\/\S{3,500}$/.test(u))) throw bad('INVALID_IMAGES', 'Add up to 3 image links starting with http:// or https://');
+    const items = findItems(o, ids);
+    if (items.some((i) => !i)) throw bad('INVALID_ITEM', 'One of these items is not in this order');
+    const windowMs = store.settings.returnWindowDays * 86400000;
+    for (const i of items) {
+      if (i.status !== 'delivered') throw conflict('NOT_DELIVERED', `${i.name} can be returned only after it is delivered`);
+      if (i.returnId) throw conflict('ALREADY_REQUESTED', `A return was already requested for ${i.name}`);
+      const since = new Date(i.deliveredAt || o.updatedAt).getTime();
+      if (now().getTime() - since > windowMs) throw conflict('WINDOW_CLOSED', `The ${store.settings.returnWindowDays}-day return window for ${i.name} has passed`);
+    }
+    const t = now().toISOString();
+    const ret = { id: uid(), number: retNumber(), orderId: o.id, orderNumber: o.number, customerId: o.customerId,
+      sellerIds: [...new Set(items.map((i) => i.sellerId))],
+      items: items.map((i) => ({ itemId: i.id, productId: i.productId, variantId: i.variantId, name: i.name, qty: i.qty, price: i.price })),
+      amount: round2(items.reduce((x, i) => x + i.price * i.qty, 0)), reason, images, status: 'requested', sellerNote: '', adminNote: '',
+      createdAt: t, updatedAt: t, history: [{ at: t, status: 'requested', note: 'Customer asked to return' }] };
+    for (const i of items) i.returnId = ret.id;
+    store.returns.set(ret.id, ret);
+    return ret;
+  }
+  function stamp(ret, status, note) {
+    ret.status = status; ret.updatedAt = now().toISOString();
+    ret.history.push({ at: ret.updatedAt, status, note: note || '' });
+    return ret;
+  }
+  const getReturnFor = (user, id) => {
+    const r = store.returns.get(id);
+    const ok = r && (r.customerId === user.sub || r.sellerIds.includes(user.sub) || ['admin', 'support'].includes(user.role));
+    if (!ok) throw notFound('Return not found');
+    return r;
+  };
+  const myReturns = async (user) => returnsList().filter((r) => (user.role === 'seller' ? r.sellerIds.includes(user.sub) : r.customerId === user.sub));
+  const allReturns = async () => returnsList();
+
+  async function sellerDecide(user, id, { decision, note }) {
+    const r = store.returns.get(id);
+    if (!r || !r.sellerIds.includes(user.sub)) throw notFound('Return not found');
+    if (r.status !== 'requested') throw conflict('ALREADY_REVIEWED', 'You already reviewed this return');
+    if (!['approve', 'reject'].includes(decision)) throw bad('INVALID_DECISION', 'decision must be approve or reject');
+    r.sellerNote = String(note || '').slice(0, 300);
+    return stamp(r, decision === 'approve' ? 'seller_approved' : 'seller_rejected', `Seller ${decision === 'approve' ? 'agreed' : 'refused'}${r.sellerNote ? ': ' + r.sellerNote : ''}`);
+  }
+  async function adminDecide(user, id, { decision, note }) {
+    const r = store.returns.get(id);
+    if (!r) throw notFound('Return not found');
+    if (!['seller_approved', 'seller_rejected'].includes(r.status)) throw conflict('NOT_READY', r.status === 'requested' ? 'The seller has not reviewed this yet' : 'This return was already decided');
+    if (!['approve', 'reject'].includes(decision)) throw bad('INVALID_DECISION', 'decision must be approve or reject');
+    r.adminNote = String(note || '').slice(0, 300);
+    if (decision === 'reject') {
+      const o = store.orders.get(r.orderId);
+      for (const i of findItems(o, r.items.map((x) => x.itemId))) if (i) i.returnId = null;
+      return stamp(r, 'rejected', `Admin rejected${r.adminNote ? ': ' + r.adminNote : ''}`);
+    }
+    return stamp(r, 'approved', `Admin approved. Refund of ${r.amount} is next${r.adminNote ? ' (' + r.adminNote + ')' : ''}`);
+  }
+  // Called by the Payment service after the money went back.
+  async function returnRefunded(id, refundId, amount) {
+    const r = store.returns.get(id);
+    if (!r) throw notFound('Return not found');
+    if (r.status === 'refunded') return r;
+    if (r.status !== 'approved') throw conflict('NOT_APPROVED', 'Return is not approved');
+    const o = store.orders.get(r.orderId);
+    await products.release(r.items.map((i) => ({ productId: i.productId, variantId: i.variantId, qty: i.qty })));
+    for (const i of findItems(o, r.items.map((x) => x.itemId))) if (i) i.status = 'returned';
+    r.refundId = refundId || null;
+    stamp(r, 'refunded', `Refunded ${r.amount}`);
+    await markRefunded(o.id, refundId, Number.isFinite(amount) ? amount : r.amount);
+    return r;
+  }
+  const getReturnInternal = async (id) => { const r = store.returns.get(id); if (!r) throw notFound('Return not found'); return r; };
+  // Did this person buy this product (paid, not cancelled or returned)? Used for verified reviews.
+  const hasPurchased = (userId, productId) => [...store.orders.values()].some((o) => o.customerId === userId && o.paymentStatus === 'paid' && o.items.some((i) => i.productId === productId && !['cancelled', 'returned'].includes(i.status)));
 
   // ---- settings ----
   const getSettings = () => ({ ...store.settings });
@@ -216,6 +308,7 @@ function createOrderService({ store, products, now = () => new Date() }) {
   }
 
   return { viewCart, addToCart, setCartQty, removeCartItem, clearCart, placeOrder, myOrders, sellerOrders, allOrders, getOrder, cancelOrder, sellerUpdate,
-    markPaid, markPaymentFailed, markRefunded, getInternal, getSettings, updateSettings, summarize };
+    markPaid, markPaymentFailed, markRefunded, getInternal,
+    requestReturn, getReturnFor, myReturns, allReturns, sellerDecide, adminDecide, returnRefunded, getReturnInternal, hasPurchased, getSettings, updateSettings, summarize };
 }
 module.exports = { createOrderService };
