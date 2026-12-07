@@ -68,7 +68,7 @@ export default function ProductPage() {
       </div>
       <h2>Reviews</h2>
       {reviews.length === 0 && <p>No reviews yet.</p>}
-      <ul className="reviews">{reviews.map((r) => <li key={r.id}><Stars value={r.rating} count={1} /> {r.comment}</li>)}</ul>
+      <ul className="reviews">{reviews.map((r) => <li key={r.id}><Stars value={r.rating} count={1} /> {r.comment} {r.verifiedPurchase && <span className="badge delivered">Verified purchase</span>}</li>)}</ul>
       {user?.role === 'customer' && (
         <form onSubmit={review} className="stack">
           <h3>Write a review</h3>
