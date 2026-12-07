@@ -35,12 +35,13 @@ async function main() {
       ['Demo Admin', 'admin@demo.local', 'admin'], ['Demo Support', 'support@demo.local', 'support'],
       ['Demo Seller', 'seller@demo.local', 'seller'], ['Demo Customer', 'customer@demo.local', 'customer'],
     ];
-    for (const [name, email, role] of demo) await userService.createInternal({ name, email, password: 'Demo@12345', role });
+    // The demo seller gets the id the demo products belong to, so the seller can manage them.
+    for (const [name, email, role] of demo) await userService.createInternal({ name, email, password: 'Demo@12345', role, id: role === 'seller' ? 'demo-seller' : undefined });
     log({ service: 'user-service', event: 'demo_users_seeded', password: 'Demo@12345 (local only)' });
   }
 
   const port = Number(process.env.PORT || 3000);
-  createApp({ userService, jwtSecret: secret, serviceName: process.env.SERVICE_NAME || 'user-service' }).listen(port, () => {
+  createApp({ userService, jwtSecret: secret, serviceName: process.env.SERVICE_NAME || 'user-service', loginLimit: { max: Number(process.env.LOGIN_RATE_MAX) || 10, windowMs: 60_000 } }).listen(port, () => {
     log({ service: 'user-service', event: 'started', port });
   });
 }
