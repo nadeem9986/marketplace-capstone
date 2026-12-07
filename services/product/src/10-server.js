@@ -1,0 +1,15 @@
+'use strict';
+const { createApp, log } = require('./app');
+const { createProductService } = require('./productService');
+const { createMemoryStore } = require('./store');
+
+const isProd = process.env.NODE_ENV === 'production';
+const jwtSecret = process.env.JWT_SECRET;
+if (isProd && (!jwtSecret || jwtSecret.length < 16)) { console.error('JWT_SECRET must be set (at least 16 characters)'); process.exit(1); }
+if (isProd && !process.env.INTERNAL_KEY) { console.error('INTERNAL_KEY must be set in production'); process.exit(1); }
+const secret = jwtSecret || 'dev-only-secret-change-me';
+
+const productService = createProductService({ store: createMemoryStore() });
+const port = Number(process.env.PORT || 3000);
+createApp({ productService, jwtSecret: secret, internalKey: process.env.INTERNAL_KEY, serviceName: process.env.SERVICE_NAME || 'product-service' })
+  .listen(port, () => log({ service: 'product-service', event: 'started', port, store: 'memory' }));
