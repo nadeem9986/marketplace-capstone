@@ -44,3 +44,13 @@ button.link { background: none; color: #2457c5; padding: 0 4px; }
 .invoice table { width: 100%; border-collapse: collapse; margin: 1rem 0; }
 .invoice th, .invoice td { text-align: left; padding: .4rem; border-bottom: 1px solid #ddd; }
 @media print { header, nav, button, .invoice > a { display: none; } }
+
+.chat .messages { border: 1px solid #ddd; border-radius: 8px; padding: .75rem; height: 320px; overflow-y: auto; background: #fafafa; }
+.msg { max-width: 75%; margin: .4rem 0; padding: .5rem .7rem; border-radius: 10px; background: #e8f0fe; }
+.msg.theirs { background: #e6f4ea; margin-left: auto; }
+.msg .who { font-size: .75rem; color: #666; }
+.chat-form { display: flex; gap: .5rem; margin-top: .5rem; }
+.chat-form input { flex: 1; }
+.agent-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; }
+.linkish { background: none; border: none; color: #1a56db; cursor: pointer; padding: 0; text-align: left; }
+.badge.open { background: #fde68a; } .badge.in_progress { background: #bfdbfe; } .badge.resolved { background: #bbf7d0; }
