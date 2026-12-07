@@ -15,31 +15,34 @@ export function Support() {
   const [error, setError] = useState(null);
   const [subject, setSubject] = useState(params.get('orderId') ? 'Help with my order' : '');
   const [message, setMessage] = useState('');
+  const [complaint, setComplaint] = useState(false);
   const load = () => api('/support/tickets').then((r) => setTickets(r.tickets)).catch(setError);
   useEffect(() => { if (user) load(); }, [user]);
   useLive(!!user, (ev) => { if (ev.type !== 'hello') load(); });
   if (loading) return <p>Loading…</p>;
   if (!user) return <p><Link to="/login">Log in</Link> to contact support.</p>;
+  const seller = user.role === 'seller';
   async function start(e) {
     e.preventDefault(); setError(null);
-    try { const r = await api('/support/tickets', { method: 'POST', body: { subject, message, orderId: params.get('orderId') || undefined } }); nav(`/support/${r.ticket.id}`); } catch (err) { setError(err); }
+    try { const r = await api('/support/tickets', { method: 'POST', body: { subject, message, orderId: params.get('orderId') || undefined, type: seller || complaint ? 'dispute' : 'support' } }); nav(`/support/${r.ticket.id}`); } catch (err) { setError(err); }
   }
   return (
     <div>
-      <h1>Help and support</h1>
+      <h1>{seller ? 'Disputes' : 'Help and support'}</h1>
       <ErrorNote error={error} />
       <form onSubmit={start} className="form">
-        <h2>Start a new chat</h2>
+        <h2>{seller ? 'Open a dispute' : 'Start a new chat'}</h2>
         {params.get('orderId') && <p className="muted">About order {params.get('orderId')}</p>}
         <label>Subject <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={120} required /></label>
         <label>What is the problem? <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={2000} required rows={4} /></label>
-        <button type="submit">Start chat</button>
+        {!seller && <label><input type="checkbox" checked={complaint} onChange={(e) => setComplaint(e.target.checked)} /> This is a formal complaint (a dispute for the admin team)</label>}
+        <button type="submit">{seller ? 'Open dispute' : 'Start chat'}</button>
       </form>
       <h2>Your chats</h2>
       {tickets && tickets.length === 0 && <p>No chats yet.</p>}
       <ul className="lines">
         {(tickets || []).map((t) => (
-          <li key={t.id}><div><Link to={`/support/${t.id}`}>{t.number}: {t.subject}</Link><div className="muted">{t.lastMessage}</div></div><span className={`badge ${t.status}`}>{statusText[t.status]}</span></li>
+          <li key={t.id}><div><Link to={`/support/${t.id}`}>{t.number}: {t.subject}</Link>{t.type === 'dispute' && <> <span className="badge cancelled">Dispute</span></>}<div className="muted">{t.lastMessage}</div></div><span className={`badge ${t.status}`}>{statusText[t.status]}</span></li>
         ))}
       </ul>
     </div>
@@ -83,7 +86,7 @@ export function AgentDashboard() {
         <ul className="lines">
           {shown.length === 0 && <li>No chats here.</li>}
           {shown.map((t) => (
-            <li key={t.id}><button className="linkish" onClick={() => { setSelected(t.id); setAlert(''); }}>{t.number}: {t.subject}</button><span className={`badge ${t.status}`}>{statusText[t.status]}</span></li>
+            <li key={t.id}><button className="linkish" onClick={() => { setSelected(t.id); setAlert(''); }}>{t.number}: {t.subject}{t.type === 'dispute' && ' [DISPUTE]'}</button><span className={`badge ${t.status}`}>{statusText[t.status]}</span></li>
           ))}
         </ul>
         <div>{selected ? <TicketChat key={selected} id={selected} user={user} /> : <p className="muted">Pick a chat on the left.</p>}</div>
