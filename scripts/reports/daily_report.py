@@ -29,8 +29,13 @@ def counts_as_sale(order):
     return order.get("paymentStatus") == "paid" and order.get("refundStatus") != "refunded"
 
 
+def net(order):
+    """Order total minus money already refunded (partial refunds for returns)."""
+    return max(0, round(order["total"] - (order.get("refundedAmount") or 0), 2))
+
+
 def live_lines(order):
-    return [i for i in order.get("items", []) if i.get("status") != "cancelled"]
+    return [i for i in order.get("items", []) if i.get("status") not in ("cancelled", "returned")]
 
 
 def compute(orders):
@@ -41,7 +46,7 @@ def compute(orders):
         day = o["createdAt"][:10]
         d = by_day.setdefault(day, {"date": day, "orders": 0, "revenue": 0.0})
         d["orders"] += 1
-        d["revenue"] = round(d["revenue"] + o["total"], 2)
+        d["revenue"] = round(d["revenue"] + net(o), 2)
         seen = set()
         for i in live_lines(o):
             amount = i["price"] * i["qty"]
@@ -61,7 +66,7 @@ def compute(orders):
     for s in sellers.values():
         rate = round(100.0 * s["delivered"] / s["lines"], 2) if s["lines"] else 0.0
         seller_rows.append({"seller": s["seller"], "orders": s["orders"], "units": s["units"], "revenue": s["revenue"], "delivered_percent": rate})
-    revenue = round(sum(o["total"] for o in sales), 2)
+    revenue = round(sum(net(o) for o in sales), 2)
     summary = {
         "total_orders": len(orders),
         "paid_orders": len(sales),
