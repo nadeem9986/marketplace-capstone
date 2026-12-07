@@ -243,6 +243,11 @@ function createProductService({ store, purchases = null }) {
 
   // ---------- stock (called by the Order service) ----------
   // All-or-nothing: if any line cannot be reserved, nothing changes.
+  // Stock changes run one at a time inside this service, so two buyers cannot both take the last item
+  // (matters with a real database, where reading and writing are separate steps).
+  let lock = Promise.resolve();
+  const locked = (fn) => (...args) => { const run = lock.then(() => fn(...args)); lock = run.catch(() => {}); return run; };
+
   async function reserveStock(items) {
     if (!Array.isArray(items) || items.length === 0 || items.length > 50) throw bad('INVALID_ITEMS', 'items must be a list of 1 to 50 lines');
     const plan = new Map();
@@ -286,7 +291,7 @@ function createProductService({ store, purchases = null }) {
   return {
     createCategory, updateCategory, deleteCategory, listCategories: () => store.listCategories(),
     createProduct, updateProduct, removeProduct, getProduct, search, sellerProducts, trending, related,
-    addReview, listReviews, wishlist, addWish, removeWish, reserveStock, releaseStock,
+    addReview, listReviews, wishlist, addWish, removeWish, reserveStock: locked(reserveStock), releaseStock: locked(releaseStock),
   };
 }
 
