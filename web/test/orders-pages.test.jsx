@@ -1,0 +1,83 @@
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import App from '../src/App.jsx';
+import { AuthProvider } from '../src/auth.jsx';
+
+const customer = { id: 'u1', name: 'Asha', role: 'customer' };
+const summary = { subtotal: 900, tax: 162, shipping: 50, total: 1112 };
+const line = { id: 'c1', productId: 'p1', name: 'Pan', price: 300, qty: 3, available: 10, problem: null, variantLabel: '' };
+
+function backend(handlers) {
+  vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => {
+    const h = handlers[`${opts.method || 'GET'} ${url.split('?')[0]}`];
+    if (!h) return { ok: false, status: 404, json: async () => ({ error: { code: 'NOT_FOUND', message: `no mock for ${opts.method || 'GET'} ${url}` } }) };
+    const [status, body] = h(url, opts);
+    return { ok: status < 400, status, json: async () => body };
+  }));
+}
+const open = (path, role = customer) => {
+  localStorage.setItem('marketplace_token', 't');
+  return render(<MemoryRouter initialEntries={[path]}><AuthProvider><App /></AuthProvider></MemoryRouter>);
+};
+beforeEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
+
+describe('cart', () => {
+  it('shows lines with totals, and changes quantity through the API', async () => {
+    const calls = [];
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/orders/cart': () => [200, { items: [line], summary }],
+      'PUT /api/orders/cart/items/c1': (u, o) => { calls.push(JSON.parse(o.body)); return [200, { items: [{ ...line, qty: 4 }], summary: { ...summary, total: 1416, shipping: 0 } }]; },
+    });
+    open('/cart');
+    await waitFor(() => expect(screen.getByText('Pan')).toBeTruthy());
+    expect(screen.getByText('₹1,112.00')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('More Pan'));
+    await waitFor(() => expect(screen.getByText('₹1,416.00')).toBeTruthy());
+    expect(calls).toEqual([{ qty: 4 }]);
+    expect(screen.getByText('Free')).toBeTruthy();
+  });
+
+  it('blocks checkout when an item is low on stock', async () => {
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/orders/cart': () => [200, { items: [{ ...line, problem: 'LOW_STOCK', available: 1 }], summary }],
+    });
+    open('/cart');
+    await waitFor(() => expect(screen.getByText(/Only 1 left/)).toBeTruthy());
+    expect(screen.getByRole('button', { name: 'Place order' }).disabled).toBe(true);
+  });
+
+  it('places the order and goes to the order page', async () => {
+    let posted;
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/orders/cart': () => [200, { items: [line], summary }],
+      'POST /api/orders': (u, o) => { posted = JSON.parse(o.body); return [201, { order: { id: 'o1' } }]; },
+      'GET /api/orders/o1': () => [200, { order: { id: 'o1', number: 'ORD-1', customerId: 'u1', status: 'pending', paymentStatus: 'unpaid', items: [{ id: 'i1', name: 'Pan', qty: 3, price: 300, status: 'pending' }], subtotal: 900, tax: 162, shipping: 50, total: 1112, history: [] } }],
+    });
+    open('/cart');
+    await waitFor(() => screen.getByLabelText('Address line 1'));
+    for (const [label, value] of [['Address line 1', '12 MG Road'], ['City', 'Bengaluru'], ['State', 'Karnataka'], ['Pincode', '560001']]) fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Place order' }));
+    await waitFor(() => expect(screen.getByText('ORD-1')).toBeTruthy());
+    expect(posted.shippingAddress.pincode).toBe('560001');
+    expect(screen.getByText('Cancel order')).toBeTruthy();
+  });
+});
+
+describe('seller orders', () => {
+  it('lets a seller mark confirmed items as shipped', async () => {
+    let moved;
+    backend({
+      'GET /api/users/me': () => [200, { user: { id: 's1', name: 'Sam', role: 'seller' } }],
+      'GET /api/orders/seller/mine': () => [200, { orders: [{ id: 'o1', number: 'ORD-1', status: 'confirmed', sellerTotal: 500, shippingAddress: { city: 'Pune', pincode: '411001' }, items: [{ id: 'i1', name: 'Shirt', qty: 1, status: 'confirmed' }] }] }],
+      'PUT /api/orders/o1/seller-status': (u, o) => { moved = JSON.parse(o.body); return [200, { order: {} }]; },
+    });
+    open('/seller/orders');
+    await waitFor(() => screen.getByText('Mark shipped'));
+    fireEvent.click(screen.getByText('Mark shipped'));
+    await waitFor(() => expect(moved).toEqual({ status: 'shipped' }));
+  });
+});
