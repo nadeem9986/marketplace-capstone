@@ -4,6 +4,12 @@ const crypto = require('node:crypto');
 
 // routes: { '/api/users': 'http://user-service:3000', ... }
 // Request /api/users/health is sent to the user service as /health.
+// /api/products?q=x becomes /?q=x (never a path without a leading slash)
+function upstreamPath(url, prefix) {
+  const rest = url.slice(prefix.length);
+  return rest === '' || rest.startsWith('?') ? '/' + rest : rest;
+}
+
 function createGateway({ routes }) {
   const prefixes = Object.keys(routes).sort((a, b) => b.length - a.length);
 
@@ -19,7 +25,8 @@ function createGateway({ routes }) {
       return log(200, null);
     }
 
-    const prefix = prefixes.find((p) => req.url === p || req.url.startsWith(p + '/'));
+    const pathOnly = req.url.split('?')[0];
+    const prefix = prefixes.find((p) => pathOnly === p || pathOnly.startsWith(p + '/'));
     if (!prefix) {
       res.writeHead(404, { 'content-type': 'application/json', 'x-request-id': requestId });
       res.end(JSON.stringify({ error: { code: 'NO_ROUTE', message: 'No service for this path' } }));
@@ -28,7 +35,7 @@ function createGateway({ routes }) {
 
     const target = new URL(routes[prefix]);
     const upstream = http.request(
-      { hostname: target.hostname, port: target.port, method: req.method, path: req.url.slice(prefix.length) || '/', headers: { ...req.headers, host: target.host, 'x-request-id': requestId } },
+      { hostname: target.hostname, port: target.port, method: req.method, path: upstreamPath(req.url, prefix), headers: { ...req.headers, host: target.host, 'x-request-id': requestId } },
       (up) => {
         res.writeHead(up.statusCode, { ...up.headers, 'x-request-id': requestId });
         up.pipe(res);
