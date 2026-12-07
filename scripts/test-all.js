@@ -9,6 +9,7 @@ const suites = [
   ['services/template', []],
   ['services/user', []],
   ['services/product', []],
+  ['services/order', []],
   ['gateway', []],
   ['scripts', ['dev-config.test.js']],
 ];
