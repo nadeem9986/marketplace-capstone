@@ -10,14 +10,18 @@ const SECRET = 'test-secret-at-least-16-chars';
 // A pretend Order service holding a few orders in memory.
 function fakeOrders() {
   const db = new Map();
+  const db_returns = new Map();
   const calls = [];
   const get = (id) => { const o = db.get(id); if (!o) throw new HttpError(404, 'NOT_FOUND', 'Order not found'); return o; };
   return {
-    db, calls,
+    db, calls, db_returns,
     getOrder: async (id) => JSON.parse(JSON.stringify(get(id))),
     markPaid: async (id, pid) => { calls.push(['paid', id]); const o = get(id); o.paymentStatus = 'paid'; o.paymentId = pid; return JSON.parse(JSON.stringify(o)); },
     markFailed: async (id) => { calls.push(['failed', id]); get(id).paymentStatus = 'failed'; return get(id); },
-    markRefunded: async (id) => { calls.push(['refunded', id]); get(id).refundStatus = 'refunded'; return get(id); },
+    markRefunded: async (id, rid, amount) => { calls.push(['refunded', id, amount]); get(id).refundStatus = 'refunded'; return get(id); },
+    returns: new Map(),
+    getReturn: async (id) => { const r = db_returns.get(id); if (!r) throw new HttpError(404, 'NOT_FOUND', 'Return not found'); return JSON.parse(JSON.stringify(r)); },
+    returnRefunded: async (id, rid, amount) => { calls.push(['return-refunded', id, amount]); db_returns.get(id).status = 'refunded'; return db_returns.get(id); },
   };
 }
 const newOrder = (id, over = {}) => ({
