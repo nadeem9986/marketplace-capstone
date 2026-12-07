@@ -1,0 +1,28 @@
+openapi: 3.0.3
+info: { title: Order service, version: 0.1.0, description: "Reached through the gateway as /api/orders/..." }
+paths:
+  /health: { get: { summary: Health check, responses: { '200': { description: ok } } } }
+  /settings:
+    get: { summary: Tax and shipping settings, responses: { '200': { description: ok } } }
+    put: { summary: Change settings (admin), security: [{ bearer: [] }], responses: { '200': { description: ok }, '400': { description: INVALID_SETTING } } }
+  /cart:
+    get: { summary: My cart with fresh prices and totals (customer), security: [{ bearer: [] }], responses: { '200': { description: "{ items, summary }" } } }
+    delete: { summary: Empty the cart, security: [{ bearer: [] }], responses: { '204': { description: ok } } }
+  /cart/items:
+    post: { summary: "Add item { productId, variantId?, qty }", security: [{ bearer: [] }], responses: { '200': { description: cart }, '409': { description: OUT_OF_STOCK } } }
+  /cart/items/{itemId}:
+    put: { summary: "Set quantity { qty }", security: [{ bearer: [] }], responses: { '200': { description: cart } } }
+    delete: { summary: Remove item, security: [{ bearer: [] }], responses: { '200': { description: cart } } }
+  /:
+    post: { summary: "Place order from the cart { shippingAddress }", security: [{ bearer: [] }], responses: { '201': { description: order }, '400': { description: EMPTY_CART or INVALID_ADDRESS }, '409': { description: OUT_OF_STOCK } } }
+    get: { summary: My order history, security: [{ bearer: [] }], responses: { '200': { description: "{ orders }" } } }
+  /{id}: { get: { summary: One order (owner, seller of an item, support, admin), security: [{ bearer: [] }], responses: { '200': { description: order }, '404': { description: not found } } } }
+  /{id}/cancel: { post: { summary: Cancel before shipping, gives stock back, security: [{ bearer: [] }], responses: { '200': { description: order }, '409': { description: NOT_CANCELLABLE } } } }
+  /{id}/seller-status: { put: { summary: "Seller moves own items { status: shipped or delivered }", security: [{ bearer: [] }], responses: { '200': { description: seller view }, '409': { description: INVALID_TRANSITION or NOT_PAID } } } }
+  /seller/mine: { get: { summary: Paid orders that contain my items, security: [{ bearer: [] }], responses: { '200': { description: ok } } } }
+  /admin/all: { get: { summary: All orders (admin, support), security: [{ bearer: [] }], responses: { '200': { description: ok } } } }
+  /internal/orders/{id}: { get: { summary: "Payment service only (x-internal-key). Blocked at the gateway.", responses: { '200': { description: order } } } }
+  /internal/orders/{id}/paid: { post: { summary: "Payment service only. Safe to repeat.", responses: { '200': { description: order } } } }
+  /internal/orders/{id}/payment-failed: { post: { summary: Payment service only, responses: { '200': { description: order } } } }
+components:
+  securitySchemes: { bearer: { type: http, scheme: bearer, bearerFormat: JWT } }
