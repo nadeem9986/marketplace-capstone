@@ -6,6 +6,7 @@
     "dev": "node scripts/dev-all.js",
     "test": "node scripts/test-all.js",
     "install:web": "npm install --prefix web",
+    "install:services": "node scripts/install-services.js",
     "web": "npm run dev --prefix web"
   }
 }
