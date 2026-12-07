@@ -45,7 +45,7 @@ describe('support chat', () => {
     fireEvent.change(screen.getByLabelText(/What is the problem/), { target: { value: 'Where is it?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Start chat' }));
     await screen.findByText(/TKT-0001: Late order/);
-    expect(posted).toEqual({ subject: 'Late order', message: 'Where is it?' });
+    expect(posted).toEqual({ subject: 'Late order', message: 'Where is it?', type: 'support' });
   });
 
   it('shows history, receives a live reply, and sends over the socket', async () => {
