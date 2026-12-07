@@ -81,3 +81,21 @@ describe('seller orders', () => {
     await waitFor(() => expect(moved).toEqual({ status: 'shipped' }));
   });
 });
+
+describe('payment', () => {
+  it('pays in practice mode and shows the invoice link', async () => {
+    let paid = false; const calls = [];
+    const order = () => ({ id: 'o1', number: 'ORD-1', customerId: 'u1', status: paid ? 'confirmed' : 'pending', paymentStatus: paid ? 'paid' : 'unpaid', items: [{ id: 'i1', name: 'Pan', price: 300, qty: 1, status: 'pending' }], ...summary, history: [] });
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/orders/o1': () => [200, { order: order() }],
+      'POST /api/payments/create': () => { calls.push('create'); return [200, { mode: 'mock', amountPaise: 111200 }]; },
+      'POST /api/payments/mock-pay': () => { calls.push('mock-pay'); paid = true; return [200, { status: 'paid' }]; },
+    });
+    open('/orders/o1');
+    fireEvent.click(await screen.findByRole('button', { name: /Pay/ }));
+    await screen.findByText(/Payment received/);
+    expect(calls).toEqual(['create', 'mock-pay']);
+    expect(await screen.findByText('View invoice')).toBeTruthy();
+  });
+});
