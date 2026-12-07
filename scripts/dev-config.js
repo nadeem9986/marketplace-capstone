@@ -34,7 +34,7 @@ function buildChildren(parentEnv = process.env) {
   const children = SERVICES.map((s) => ({
     label: s.name,
     dir: s.dir,
-    env: { ...base, SERVICE_NAME: s.name, PORT: String(s.port), ...(s.env || {}) },
+    env: { ...base, SERVICE_NAME: s.name, PORT: String(s.port), ...(parentEnv.DEV_MONGO_URL ? { MONGO_URL: parentEnv.DEV_MONGO_URL } : {}), ...(s.env || {}) },
   }));
   const port = (name) => SERVICES.find((s) => s.name === name).port;
   children.push({
