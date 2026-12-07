@@ -9,7 +9,10 @@ if (isProd && (!jwtSecret || jwtSecret.length < 16)) { console.error('JWT_SECRET
 if (isProd && !process.env.INTERNAL_KEY) { console.error('INTERNAL_KEY must be set in production'); process.exit(1); }
 const secret = jwtSecret || 'dev-only-secret-change-me';
 
-const productService = createProductService({ store: createMemoryStore() });
+const { createPurchaseClient } = require('./purchaseClient');
+// Reviews need a real purchase when the Order service address is known.
+const purchases = process.env.ORDER_SERVICE_URL ? createPurchaseClient({ baseUrl: process.env.ORDER_SERVICE_URL, internalKey: process.env.INTERNAL_KEY }) : null;
+const productService = createProductService({ store: createMemoryStore(), purchases });
 const { seedDemo } = require('./seed');
 const port = Number(process.env.PORT || 3000);
 async function main() {
