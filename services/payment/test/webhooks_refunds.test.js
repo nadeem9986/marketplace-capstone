@@ -67,3 +67,31 @@ test('real client refuses non-test keys', () => {
   const { createRealClient } = require('../src/razorpay');
   assert.throws(() => createRealClient({ keyId: 'rzp_live_abc', keySecret: 'x' }));
 });
+
+test('a return refund uses the amount of the approved return, not a number from the caller', async () => {
+  const app = await startApp();
+  await app.payOk();
+  app.orders.db_returns.set('r1', { id: 'r1', orderId: 'o1', status: 'approved', amount: 400 });
+  const r = await app.call('POST', '/refund', { token: app.tokens.admin, body: { orderId: 'o1', returnId: 'r1', amount: 99999 } });
+  assert.strictEqual(r.status, 201);
+  assert.strictEqual(r.body.refund.amount, 400);
+  assert.deepStrictEqual(app.orders.calls.at(-1), ['return-refunded', 'r1', 400]);
+  assert.strictEqual((await app.call('GET', '/order/o1', { token: app.tokens.customer })).body.payment.status, 'partially_refunded');
+  // same return again is refused; rest of the order can still be refunded once
+  assert.strictEqual((await app.call('POST', '/refund', { token: app.tokens.admin, body: { orderId: 'o1', returnId: 'r1' } })).status, 409);
+  const rest = await app.call('POST', '/refund', { token: app.tokens.admin, body: { orderId: 'o1' } });
+  assert.strictEqual(rest.body.refund.amount, 650);
+  assert.strictEqual((await app.call('POST', '/refund', { token: app.tokens.admin, body: { orderId: 'o1' } })).status, 409);
+  app.close();
+});
+
+test('a return that is not approved, or is for another order, cannot be refunded', async () => {
+  const app = await startApp();
+  await app.payOk();
+  app.orders.db_returns.set('r2', { id: 'r2', orderId: 'o1', status: 'seller_approved', amount: 100 });
+  app.orders.db_returns.set('r3', { id: 'r3', orderId: 'o2', status: 'approved', amount: 100 });
+  assert.strictEqual((await app.call('POST', '/refund', { token: app.tokens.admin, body: { orderId: 'o1', returnId: 'r2' } })).body.error.code, 'NOT_APPROVED');
+  assert.strictEqual((await app.call('POST', '/refund', { token: app.tokens.admin, body: { orderId: 'o1', returnId: 'r3' } })).body.error.code, 'RETURN_MISMATCH');
+  assert.strictEqual((await app.call('GET', '/order/o1', { token: app.tokens.customer })).body.payment.status, 'paid');
+  app.close();
+});
