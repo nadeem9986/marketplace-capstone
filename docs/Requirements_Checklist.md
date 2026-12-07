@@ -32,11 +32,11 @@ Updated at the end of every phase.
 | 5.4 | Invoice on success | 6 | Done (invoice page, print/save as PDF) | Payment tests, web test |
 | 5.5 | Refunds | 6, 9 | Admin full refund done; return refunds in Phase 9 | Payment tests, smoke-payment |
 | 5.6 | Webhooks | 6 | Done (signature check, repeat-safe) | Payment tests |
-| 6.1 | Live chat over WebSocket | 7 | todo | todo |
-| 6.2 | Customer starts chat | 7 | todo | todo |
-| 6.3 | Support agent dashboard, many chats | 7 | todo | todo |
-| 6.4 | Chat history | 7 | todo | todo |
-| 6.5 | Tickets | 7 | todo | todo |
+| 6.1 | Live chat over WebSocket | 7 | Done (own small WebSocket server, through the gateway) | Support chat tests, gateway test, smoke-support |
+| 6.2 | Customer starts chat | 7 | Done (also from an order page) | Support tests, web test |
+| 6.3 | Support agent dashboard, many chats | 7 | Done (live alert for new chats) | Web test, smoke-support |
+| 6.4 | Chat history | 7 | Done (kept in memory; MongoDB in Phase 10) | Ticket tests |
+| 6.5 | Tickets | 7 | Done (open, in progress, resolved, reopen) | Ticket tests |
 | 7.1 | Sales and revenue reports | 8 | todo | todo |
 | 7.2 | Seller performance | 8 | todo | todo |
 | 7.3 | Customer analytics | 8 | todo | todo |
