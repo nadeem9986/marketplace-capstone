@@ -1,0 +1,88 @@
+'use strict';
+// API layer: HTTP in, service calls out. Includes token and role checks.
+// Through the gateway these paths start with /api/products (for example /api/products/categories).
+const http = require('node:http');
+const crypto = require('node:crypto');
+const { verifyToken } = require('./jwt');
+const { HttpError, bad, unauthorized, forbidden, notFound } = require('./errors');
+
+function log(fields) { console.log(JSON.stringify({ time: new Date().toISOString(), ...fields })); }
+
+function readJson(req) {
+  return new Promise((resolve, reject) => {
+    let raw = '';
+    req.on('data', (c) => { raw += c; if (raw.length > 200_000) reject(bad('BODY_TOO_LARGE', 'Request body is too large')); });
+    req.on('end', () => {
+      if (!raw) return resolve({});
+      try { resolve(JSON.parse(raw)); } catch { reject(bad('INVALID_JSON', 'Body must be valid JSON')); }
+    });
+  });
+}
+
+function createApp({ orderService, jwtSecret, internalKey, serviceName = 'order-service' }) {
+  function auth(req, roles) {
+    const h = req.headers.authorization || '';
+    const user = verifyToken(h.startsWith('Bearer ') ? h.slice(7) : '', jwtSecret);
+    if (!user) throw unauthorized('Login required or token expired');
+    if (roles && !roles.includes(user.role)) throw forbidden('FORBIDDEN', 'Your role cannot do this');
+    return user;
+  }
+  function internal(req) {
+    const given = String(req.headers['x-internal-key'] || '');
+    const ok = internalKey && given.length === internalKey.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(internalKey));
+    if (!ok) throw forbidden('FORBIDDEN', 'Internal endpoint');
+  }
+  const q = (url) => Object.fromEntries(url.searchParams);
+
+  // [method, path pattern, handler]. Specific paths come before /:id.
+  const customer = (req) => auth(req, ['customer']);
+  const routes = [
+    ['GET', /^\/health$/, async () => [200, { status: 'ok', service: serviceName, time: new Date().toISOString() }]],
+    ['GET', /^\/settings$/, async () => [200, { settings: orderService.getSettings() }]],
+    ['PUT', /^\/settings$/, async ({ req, body }) => { auth(req, ['admin']); return [200, { settings: orderService.updateSettings(body) }]; }],
+
+    ['GET', /^\/cart$/, async ({ req }) => [200, await orderService.viewCart(customer(req).sub)]],
+    ['DELETE', /^\/cart$/, async ({ req }) => { orderService.clearCart(customer(req).sub); return [204, null]; }],
+    ['POST', /^\/cart\/items$/, async ({ req, body }) => [200, await orderService.addToCart(customer(req).sub, body)]],
+    ['PUT', /^\/cart\/items\/([\w-]+)$/, async ({ req, params, body }) => [200, await orderService.setCartQty(customer(req).sub, params[0], body.qty)]],
+    ['DELETE', /^\/cart\/items\/([\w-]+)$/, async ({ req, params }) => [200, await orderService.removeCartItem(customer(req).sub, params[0])]],
+
+    ['GET', /^\/seller\/mine$/, async ({ req }) => [200, { orders: await orderService.sellerOrders(auth(req, ['seller']).sub) }]],
+    ['GET', /^\/admin\/all$/, async ({ req }) => { auth(req, ['admin', 'support']); return [200, { orders: await orderService.allOrders() }]; }],
+
+    ['GET', /^\/internal\/orders\/([\w-]+)$/, async ({ req, params }) => { internal(req); return [200, { order: await orderService.getInternal(params[0]) }]; }],
+    ['POST', /^\/internal\/orders\/([\w-]+)\/paid$/, async ({ req, params, body }) => { internal(req); return [200, { order: await orderService.markPaid(params[0], body.paymentId) }]; }],
+    ['POST', /^\/internal\/orders\/([\w-]+)\/payment-failed$/, async ({ req, params }) => { internal(req); return [200, { order: await orderService.markPaymentFailed(params[0]) }]; }],
+
+    ['POST', /^\/$/, async ({ req, body }) => [201, { order: await orderService.placeOrder(customer(req), body) }]],
+    ['GET', /^\/$/, async ({ req }) => [200, { orders: await orderService.myOrders(customer(req).sub) }]],
+    ['GET', /^\/([\w-]+)$/, async ({ req, params }) => [200, { order: await orderService.getOrder(auth(req), params[0]) }]],
+    ['POST', /^\/([\w-]+)\/cancel$/, async ({ req, params }) => [200, { order: await orderService.cancelOrder(auth(req, ['customer', 'admin']), params[0]) }]],
+    ['PUT', /^\/([\w-]+)\/seller-status$/, async ({ req, params, body }) => [200, { order: await orderService.sellerUpdate(auth(req, ['seller']), params[0], body.status) }]],
+  ];
+
+  return http.createServer(async (req, res) => {
+    const requestId = req.headers['x-request-id'] || crypto.randomUUID();
+    const started = Date.now();
+    res.setHeader('x-request-id', requestId);
+    let status; let payload;
+    try {
+      const url = new URL(req.url, 'http://localhost');
+      const matches = routes.filter(([, re]) => re.test(url.pathname));
+      if (!matches.length) throw notFound('No such route');
+      const route = matches.find(([m]) => m === req.method);
+      if (!route) throw new HttpError(405, 'METHOD_NOT_ALLOWED', 'Method not allowed');
+      const params = url.pathname.match(route[1]).slice(1);
+      const body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readJson(req) : {};
+      [status, payload] = await route[2]({ req, params, body, url });
+    } catch (err) {
+      if (err instanceof HttpError) { status = err.status; payload = { error: { code: err.code, message: err.message } }; }
+      else { status = 500; payload = { error: { code: 'INTERNAL', message: 'Something went wrong' } }; log({ service: serviceName, requestId, level: 'error', message: err.message }); }
+    }
+    if (payload === null) { res.writeHead(status); res.end(); }
+    else { res.writeHead(status, { 'content-type': 'application/json' }); res.end(JSON.stringify(payload)); }
+    log({ service: serviceName, requestId, method: req.method, path: req.url, status, ms: Date.now() - started });
+  });
+}
+
+module.exports = { createApp, log };
