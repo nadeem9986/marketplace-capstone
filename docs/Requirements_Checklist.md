@@ -14,18 +14,18 @@ Updated at the end of every phase.
 | 2.1 | Seller add/edit/remove products | 3 | product tests, smoke-product | done |
 | 2.2 | Product fields: name, description, images, price, category, stock, variants | 3 | product tests (image upload UI: Phase 4) | done (image upload todo) |
 | 2.3 | Categories and subcategories | 3 | categories tests | done |
-| 2.4 | Search and filter: name, category, price, rating | 3 | search tests | done |
+| 2.4 | Search and filter: name, category, price, rating | 3, 4 | search tests, web search test | done |
 | 2.5 | Reviews and ratings (purchased products) | 3, 5 | reviews tests; verified-purchase flag needs orders | done (purchase check todo) |
-| 3.1 | Shopping cart | 5 | todo | todo |
-| 3.2 | Wishlist | 3, 4 | wishlist tests | done (UI todo) |
-| 3.3 | Related and trending products | 3, 4 | search tests | done (UI todo) |
-| 3.4 | Inventory tracking / stock updates | 3, 5 | stock tests; order link in Phase 5 | done (order link todo) |
-| 3.5 | Order summary with tax and shipping | 5, 8 | todo | todo |
-| 4.1 | Place order with many items | 5 | todo | todo |
-| 4.2 | Status: Pending, Confirmed, Shipped, Delivered, Cancelled | 5 | todo | todo |
-| 4.3 | Order history | 5 | todo | todo |
-| 4.4 | Seller order dashboard | 5 | todo | todo |
-| 4.5 | Cancellation and returns in a time window | 5, 9 | todo | todo |
+| 3.1 | Shopping cart | 5 | order cart tests, smoke-order, web cart tests | done |
+| 3.2 | Wishlist | 3, 4 | wishlist tests, web page tests | done |
+| 3.3 | Related and trending products | 3, 4 | search tests, web shop test | done |
+| 3.4 | Inventory tracking / stock updates | 3, 5 | stock tests, order tests, smoke-order (stock drops on order, returns on cancel) | done |
+| 3.5 | Order summary with tax and shipping | 5, 8 | cart and settings tests | done (admin screen in Phase 8) |
+| 4.1 | Place order with many items | 5 | order tests, smoke-order | done |
+| 4.2 | Status: Pending, Confirmed, Shipped, Delivered, Cancelled | 5 | lifecycle tests | done (live push updates: Phase 7) |
+| 4.3 | Order history | 5 | order tests, web orders page | done |
+| 4.4 | Seller order dashboard | 5 | lifecycle tests, web seller test | done |
+| 4.5 | Cancellation and returns in a time window | 5, 9 | cancel tests done; returns todo | cancel done, returns todo |
 | 5.1 | Razorpay (test mode) | 6 | todo | todo |
 | 5.2 | Cards, UPI, net banking, wallets | 6 | Razorpay checkout offers them | todo |
 | 5.3 | Payment status success/pending/failed | 6 | todo | todo |
@@ -49,7 +49,7 @@ Updated at the end of every phase.
 | 8.4 | Category management | 3, 8 | categories tests | done (UI todo) |
 | 8.5 | Platform settings: tax, shipping, commission | 8 | todo | todo |
 | 8.6 | Dispute resolution | 8, 9 | todo | todo |
-| T.1 | Five microservices | 2 to 8 | one folder each | user, product done |
+| T.1 | Five microservices | 2 to 8 | one folder each | user, product, order done |
 | T.2 | MongoDB with indexes | 10 | needs a real MongoDB | untested |
 | T.3 | Event-driven order status updates | 5, 7 | todo | todo |
 | T.4 | Docker per service, Docker Compose | 1 to 10 | files written, Docker not available here | untested |
@@ -57,7 +57,7 @@ Updated at the end of every phase.
 | T.6 | API docs for each service | all | openapi.yaml per service | user, product done |
 | T.7 | Database schema diagrams | 10 | todo | todo |
 | T.8 | Deployment guide | 10 | todo | todo |
-| T.9 | Responsive React web app | 4 to 9 | todo | todo |
+| T.9 | Responsive React web app | 4 to 9 | web tests (browse, auth done; cart, orders, admin, chat todo) | in progress |
 | T.10 | React Native mobile app | after web | todo | todo |
 | T.11 | Python in the backend ("MERN + Python") | 8 | analytics report job | todo |
 | D.1 | Demo scenarios and testing evidence | 10 | todo | todo |
