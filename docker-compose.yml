@@ -72,6 +72,11 @@ services:
       PORT: "3000"
       NODE_ENV: production
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env and set JWT_SECRET}
+      INTERNAL_KEY: ${INTERNAL_KEY:?Copy .env.example to .env and set INTERNAL_KEY}
+      ORDER_SERVICE_URL: http://order-service:3000
+      USER_SERVICE_URL: http://user-service:3000
+      PRODUCT_SERVICE_URL: http://product-service:3000
+    depends_on: [order-service, user-service, product-service]
 
   gateway:
     build: ./gateway
