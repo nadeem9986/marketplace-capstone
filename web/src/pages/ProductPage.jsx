@@ -28,6 +28,10 @@ export default function ProductPage() {
     setNote('');
     try { await api(`/products/wishlist/${id}`, { method: 'PUT' }); setNote('Added to your wishlist.'); } catch (e) { setNote(e.message); }
   }
+  async function addToCart() {
+    setNote('');
+    try { await api('/orders/cart/items', { method: 'POST', body: { productId: id, variantId: variantId || undefined, qty: 1 } }); setNote('Added to your cart.'); } catch (e) { setNote(e.message); }
+  }
   async function review(e) {
     e.preventDefault(); setNote('');
     try { await api(`/products/${id}/reviews`, { method: 'POST', body: { rating: Number(rating), comment } }); setComment(''); setNote('Thanks for your review.'); load(); }
@@ -57,7 +61,7 @@ export default function ProductPage() {
             </label>
           )}
           <p className={stock > 0 ? 'ok' : 'out'}>{stock > 0 ? `${stock} in stock` : 'Out of stock'}</p>
-          {user?.role === 'customer' && <button onClick={wish}>Add to wishlist</button>}
+          {user?.role === 'customer' && <><button onClick={addToCart} disabled={stock <= 0}>Add to cart</button> <button onClick={wish}>Add to wishlist</button></>}
           {!user && <p className="muted"><Link to="/login">Log in</Link> to save this to your wishlist or write a review.</p>}
           {note && <p role="status">{note}</p>}
         </div>
