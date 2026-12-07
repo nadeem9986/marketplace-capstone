@@ -51,6 +51,6 @@ async function startApp() {
   const add = (token, productId, qty = 1, variantId) => call('POST', '/cart/items', { token, body: { productId, qty, variantId } });
   const place = (token = tokens.customer) => call('POST', '/', { token, body: { shippingAddress: ADDRESS } });
   const pay = (id) => call('POST', `/internal/orders/${id}/paid`, { headers: { 'x-internal-key': KEY }, body: { paymentId: 'pay_1' } });
-  return { call, tokens, products, add, place, pay, ADDRESS, KEY, close: () => server.close() };
+  return { call, tokens, products, add, place, pay, ADDRESS, KEY, orderService, close: () => server.close() };
 }
 module.exports = { startApp };
