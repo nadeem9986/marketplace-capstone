@@ -12,6 +12,7 @@ import Wishlist from './pages/Wishlist.jsx';
 import Cart from './pages/Cart.jsx';
 import Orders from './pages/Orders.jsx';
 import OrderDetail from './pages/OrderDetail.jsx';
+import { MyReturns, SellerReturns } from './pages/Returns.jsx';
 import SellerOrders from './pages/SellerOrders.jsx';
 
 export default function App() {
@@ -22,9 +23,9 @@ export default function App() {
         <Link to="/" className="brand">Marketplace</Link>
         <nav>
           <NavLink to="/">Shop</NavLink>
-          {user && user.role === 'customer' && <><NavLink to="/wishlist">Wishlist</NavLink><NavLink to="/cart">Cart</NavLink><NavLink to="/orders">Orders</NavLink><NavLink to="/support">Help</NavLink></>}
+          {user && user.role === 'customer' && <><NavLink to="/wishlist">Wishlist</NavLink><NavLink to="/cart">Cart</NavLink><NavLink to="/orders">Orders</NavLink><NavLink to="/returns">Returns</NavLink><NavLink to="/support">Help</NavLink></>}
           {user && (user.role === 'support' || user.role === 'admin') && <NavLink to="/agent">Support dashboard</NavLink>}
-          {user && user.role === 'seller' && <><NavLink to="/seller/orders">Incoming orders</NavLink><NavLink to="/seller/dashboard">My sales</NavLink></>}
+          {user && user.role === 'seller' && <><NavLink to="/seller/orders">Incoming orders</NavLink><NavLink to="/seller/dashboard">My sales</NavLink><NavLink to="/seller/returns">Returns</NavLink><NavLink to="/support">Disputes</NavLink></>}
           {user && user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
           {user ? (
             <>
@@ -55,6 +56,8 @@ export default function App() {
           <Route path="/support/:id" element={<TicketPage />} />
           <Route path="/agent" element={<AgentDashboard />} />
           <Route path="/orders/:id/invoice" element={<Invoice />} />
+          <Route path="/returns" element={<MyReturns />} />
+          <Route path="/seller/returns" element={<SellerReturns />} />
           <Route path="/seller/orders" element={<SellerOrders />} />
           <Route path="*" element={<p>Page not found. <Link to="/">Back to shop</Link></p>} />
         </Routes>
