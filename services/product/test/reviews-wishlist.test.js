@@ -52,3 +52,28 @@ test('a removed product disappears from wishlists', async () => {
   assert.strictEqual((await call('GET', '/wishlist', { token: tokens.customer })).body.products.length, 0);
   close();
 });
+
+test('verified purchase: with the order check connected, only buyers can review and the review is marked verified', async () => {
+  const bought = new Set(['cust-1']);
+  const app = await startApp({ purchases: async (u) => bought.has(u) });
+  const cat = await app.makeCategory('Fashion');
+  const product = await app.makeProduct(app.tokens.seller, cat.id);
+  const url = `/${product.id}/reviews`;
+  const no = await app.call('POST', url, { token: app.tokens.customer2, body: { rating: 5 } });
+  assert.strictEqual(no.status, 403);
+  assert.strictEqual(no.body.error.code, 'NOT_PURCHASED');
+  const yes = await app.call('POST', url, { token: app.tokens.customer, body: { rating: 5, comment: 'Great' } });
+  assert.strictEqual(yes.status, 201);
+  assert.strictEqual(yes.body.review.verifiedPurchase, true);
+  assert.strictEqual((await app.call('GET', `/${product.id}`)).body.product.ratingCount, 1);
+  app.close();
+});
+
+test('verified purchase: if the order check fails, the review is refused (not silently allowed)', async () => {
+  const { HttpError } = require('../src/errors');
+  const app = await startApp({ purchases: async () => { throw new HttpError(503, 'ORDER_SERVICE_DOWN', 'down'); } });
+  const cat = await app.makeCategory('Fashion');
+  const product = await app.makeProduct(app.tokens.seller, cat.id);
+  assert.strictEqual((await app.call('POST', `/${product.id}/reviews`, { token: app.tokens.customer, body: { rating: 5 } })).status, 503);
+  app.close();
+});
