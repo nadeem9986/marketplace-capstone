@@ -1,0 +1,43 @@
+openapi: 3.0.3
+info: { title: Product service, version: 0.1.0, description: "Reached through the gateway as /api/products/..." }
+paths:
+  /health: { get: { summary: Health check, responses: { '200': { description: ok } } } }
+  /: 
+    get:
+      summary: Search products
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: All words must match name or description }
+        - { name: category, in: query, schema: { type: string }, description: Includes subcategories }
+        - { name: minPrice, in: query, schema: { type: number } }
+        - { name: maxPrice, in: query, schema: { type: number } }
+        - { name: minRating, in: query, schema: { type: number } }
+        - { name: inStock, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, price_asc, price_desc, rating] } }
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 50 } }
+      responses: { '200': { description: "{ total, page, limit, products }" }, '400': { description: Bad filter } }
+    post: { summary: Create product (seller), security: [{ bearer: [] }], responses: { '201': { description: created }, '400': { description: invalid }, '403': { description: not a seller } } }
+  /trending: { get: { summary: Top products, responses: { '200': { description: ok } } } }
+  /seller/mine: { get: { summary: The seller's own products, security: [{ bearer: [] }], responses: { '200': { description: ok } } } }
+  /categories:
+    get: { summary: List categories, responses: { '200': { description: ok } } }
+    post: { summary: Create category (admin), security: [{ bearer: [] }], responses: { '201': { description: created }, '409': { description: duplicate } } }
+  /categories/{id}:
+    put: { summary: Update category (admin), security: [{ bearer: [] }], responses: { '200': { description: ok } } }
+    delete: { summary: Delete empty category (admin), security: [{ bearer: [] }], responses: { '204': { description: deleted }, '409': { description: CATEGORY_NOT_EMPTY } } }
+  /wishlist: { get: { summary: My wishlist (customer), security: [{ bearer: [] }], responses: { '200': { description: ok } } } }
+  /wishlist/{productId}:
+    put: { summary: Add to wishlist, security: [{ bearer: [] }], responses: { '204': { description: ok } } }
+    delete: { summary: Remove from wishlist, security: [{ bearer: [] }], responses: { '204': { description: ok } } }
+  /{id}:
+    get: { summary: One product, responses: { '200': { description: ok }, '404': { description: not found } } }
+    put: { summary: Edit product (owner seller or admin), security: [{ bearer: [] }], responses: { '200': { description: ok }, '403': { description: NOT_YOUR_PRODUCT } } }
+    delete: { summary: Remove product (soft delete), security: [{ bearer: [] }], responses: { '204': { description: removed } } }
+  /{id}/related: { get: { summary: Same category products, responses: { '200': { description: ok } } } }
+  /{id}/reviews:
+    get: { summary: List reviews, responses: { '200': { description: ok } } }
+    post: { summary: Add review (customer, one per product), security: [{ bearer: [] }], responses: { '201': { description: created }, '409': { description: already reviewed } } }
+  /internal/stock/reserve: { post: { summary: "Order service only (x-internal-key). All-or-nothing.", responses: { '200': { description: reserved }, '409': { description: OUT_OF_STOCK } } } }
+  /internal/stock/release: { post: { summary: "Order service only. Gives stock back.", responses: { '204': { description: ok } } } }
+components:
+  securitySchemes: { bearer: { type: http, scheme: bearer, bearerFormat: JWT } }
