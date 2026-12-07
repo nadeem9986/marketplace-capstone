@@ -26,12 +26,12 @@ Updated at the end of every phase.
 | 4.3 | Order history | 5 | order tests, web orders page | done |
 | 4.4 | Seller order dashboard | 5 | lifecycle tests, web seller test | done |
 | 4.5 | Cancellation and returns in a time window | 5, 9 | cancel tests done; returns todo | cancel done, returns todo |
-| 5.1 | Razorpay (test mode) | 6 | todo | todo |
-| 5.2 | Cards, UPI, net banking, wallets | 6 | Razorpay checkout offers them | todo |
-| 5.3 | Payment status success/pending/failed | 6 | todo | todo |
-| 5.4 | Invoice on success | 6 | todo | todo |
-| 5.5 | Refunds | 6, 9 | todo | todo |
-| 5.6 | Webhooks | 6 | todo | todo |
+| 5.1 | Razorpay (test mode) | 6 | Built (practice mode tested; real Razorpay test keys not yet run) | Payment unit tests, smoke-payment |
+| 5.2 | Cards, UPI, net banking, wallets | 6 | Razorpay checkout offers them (needs test keys to see) | Manual, with keys |
+| 5.3 | Payment status success/pending/failed | 6 | Done | Payment tests |
+| 5.4 | Invoice on success | 6 | Done (invoice page, print/save as PDF) | Payment tests, web test |
+| 5.5 | Refunds | 6, 9 | Admin full refund done; return refunds in Phase 9 | Payment tests, smoke-payment |
+| 5.6 | Webhooks | 6 | Done (signature check, repeat-safe) | Payment tests |
 | 6.1 | Live chat over WebSocket | 7 | todo | todo |
 | 6.2 | Customer starts chat | 7 | todo | todo |
 | 6.3 | Support agent dashboard, many chats | 7 | todo | todo |
