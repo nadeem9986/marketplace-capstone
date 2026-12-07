@@ -9,13 +9,15 @@ function createOrderClient({ baseUrl, internalKey }) {
     } catch { throw new HttpError(503, 'ORDER_SERVICE_DOWN', 'Order service is not reachable'); }
     const data = await res.json().catch(() => null);
     if (!res.ok) { const e = (data && data.error) || {}; throw new HttpError(res.status === 404 ? 404 : res.status === 409 ? 409 : 502, e.code || 'ORDER_SERVICE_ERROR', e.message || 'Order service error'); }
-    return data.order;
+    return data.order || data.return;
   }
   return {
     getOrder: (id) => call(`/internal/orders/${encodeURIComponent(id)}`),
     markPaid: (id, paymentId) => call(`/internal/orders/${encodeURIComponent(id)}/paid`, 'POST', { paymentId }),
     markFailed: (id) => call(`/internal/orders/${encodeURIComponent(id)}/payment-failed`, 'POST', {}),
-    markRefunded: (id, refundId) => call(`/internal/orders/${encodeURIComponent(id)}/refunded`, 'POST', { refundId }),
+    markRefunded: (id, refundId, amount) => call(`/internal/orders/${encodeURIComponent(id)}/refunded`, 'POST', { refundId, amount }),
+    getReturn: (id) => call(`/internal/returns/${encodeURIComponent(id)}`),
+    returnRefunded: (id, refundId, amount) => call(`/internal/returns/${encodeURIComponent(id)}/refunded`, 'POST', { refundId, amount }),
   };
 }
 module.exports = { createOrderClient };
