@@ -10,6 +10,14 @@ if (isProd && !process.env.INTERNAL_KEY) { console.error('INTERNAL_KEY must be s
 const secret = jwtSecret || 'dev-only-secret-change-me';
 
 const productService = createProductService({ store: createMemoryStore() });
+const { seedDemo } = require('./seed');
 const port = Number(process.env.PORT || 3000);
-createApp({ productService, jwtSecret: secret, internalKey: process.env.INTERNAL_KEY, serviceName: process.env.SERVICE_NAME || 'product-service' })
-  .listen(port, () => log({ service: 'product-service', event: 'started', port, store: 'memory' }));
+async function main() {
+  if (process.env.SEED_DEMO === 'true' && !isProd) {
+    const n = await seedDemo(productService);
+    log({ service: 'product-service', event: 'demo_catalogue_seeded', products: n });
+  }
+  createApp({ productService, jwtSecret: secret, internalKey: process.env.INTERNAL_KEY, serviceName: process.env.SERVICE_NAME || 'product-service' })
+    .listen(port, () => log({ service: 'product-service', event: 'started', port, store: 'memory' }));
+}
+main().catch((e) => { console.error(e); process.exit(1); });
