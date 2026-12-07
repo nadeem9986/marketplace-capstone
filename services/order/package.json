@@ -1,0 +1,7 @@
+{
+  "name": "order-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cart, orders, order status, cancellation",
+  "scripts": { "start": "node src/server.js", "test": "node --test" }
+}
