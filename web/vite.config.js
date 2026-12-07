@@ -6,6 +6,6 @@ const gateway = process.env.GATEWAY_URL || 'http://localhost:8080';
 
 export default defineConfig({
   plugins: [react()],
-  server: { port: 5173, proxy: { '/api': gateway } },
+  server: { port: 5173, proxy: { '/api': { target: gateway, ws: true } } },
   test: { environment: 'jsdom', globals: true },
 });
