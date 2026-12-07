@@ -1,0 +1,7 @@
+{
+  "name": "payment-service",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Razorpay test payments, webhooks, invoices, refunds",
+  "scripts": { "start": "node src/server.js", "test": "node --test" }
+}
