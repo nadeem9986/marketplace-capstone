@@ -27,3 +27,15 @@ label { display: grid; gap: 4px; font-size: .9rem; }
 .pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 20px 0; }
 .reviews { padding-left: 18px; }
 @media (max-width: 760px) { .shop, .detail { grid-template-columns: 1fr; } }
+.lines { list-style: none; padding: 0; display: grid; gap: 10px; }
+.lines > li { background: #fff; border: 1px solid #dde1e6; border-radius: 8px; padding: 12px; display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+.qty { display: flex; gap: 8px; align-items: center; }
+button.link { background: none; color: #2457c5; padding: 0 4px; }
+.summary { display: grid; grid-template-columns: 1fr auto; gap: 4px 24px; max-width: 320px; margin: 16px 0; }
+.summary dd { margin: 0; text-align: right; }
+.narrow.wide { max-width: 480px; margin-left: 0; }
+.badge { padding: 2px 8px; border-radius: 10px; font-size: .8rem; background: #e4e7ec; }
+.badge.confirmed, .badge.delivered { background: #d1fadf; } .badge.shipped { background: #d1e9ff; } .badge.cancelled { background: #fee4e2; }
+.steps { display: flex; gap: 12px; list-style: none; padding: 0; flex-wrap: wrap; }
+.steps li { padding: 4px 10px; border-radius: 12px; background: #e4e7ec; color: #7b8794; }
+.steps li.done { background: #2457c5; color: #fff; }
