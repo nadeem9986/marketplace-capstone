@@ -41,8 +41,8 @@ if (!pyOk) console.log('SKIPPED: Python is not installed (only needed for the re
 // The web app has its own packages. Install them once with: npm run install:web
 console.log('\n=== web ===');
 if (!fs.existsSync(path.join(root, 'web', 'node_modules'))) {
-  console.log('SKIPPED: run "npm run install:web" first, then npm test again.');
-  if (process.env.REQUIRE_WEB) failed = true;
+  console.error('Web tests require dependencies. Run "npm run install:web", then npm test again.');
+  failed = true;
 } else {
   const r = spawnSync(npx, ['vitest', 'run'], { cwd: path.join(root, 'web'), stdio: 'inherit', shell: process.platform === 'win32' });
   if (r.status !== 0) failed = true;
