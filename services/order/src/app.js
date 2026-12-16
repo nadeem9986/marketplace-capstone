@@ -34,6 +34,26 @@ function createApp({ orderService, jwtSecret, internalKey, serviceName = 'order-
   }
   const q = (url) => Object.fromEntries(url.searchParams);
 
+  // GET /<orderId>/events : live order updates for one order, as Server-Sent Events.
+  // Credentials stay in the Authorization header, like every other route: a browser reads this
+  // stream with fetch(), because EventSource cannot send headers and a token in the URL would
+  // end up in logs and history. The stream ends when the client goes away; a comment line every
+  // 20s keeps proxies from closing an idle connection.
+  async function streamEvents(req, res, id) {
+    const user = auth(req);
+    await orderService.getOrder(user, id); // throws when this user cannot see the order
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive', 'x-accel-buffering': 'no' });
+    res.write(': connected\n\n');
+    const send = (event) => { res.write(`event: order\ndata: ${JSON.stringify(event)}\n\n`); };
+    const stop = orderService.watch(id, send);
+    const beat = setInterval(() => { if (!res.writableEnded) res.write(': ping\n\n'); }, 20_000);
+    let done = false;
+    const finish = () => { if (done) return; done = true; clearInterval(beat); stop(); if (!res.writableEnded) res.end(); };
+    req.on('close', finish);
+    res.on('close', finish);
+    res.on('error', finish);
+  }
+
   // [method, path pattern, handler]. Specific paths come before /:id.
   const customer = (req) => auth(req, ['customer']);
   const routes = [
@@ -76,9 +96,21 @@ function createApp({ orderService, jwtSecret, internalKey, serviceName = 'order-
     const requestId = req.headers['x-request-id'] || crypto.randomUUID();
     const started = Date.now();
     res.setHeader('x-request-id', requestId);
+    const url = new URL(req.url, 'http://localhost');
+    const events = req.method === 'GET' && /^\/([\w-]+)\/events$/.exec(url.pathname);
+    if (events) {
+      try { await streamEvents(req, res, events[1]); }
+      catch (err) {
+        const code = err instanceof HttpError ? err.status : 500;
+        res.writeHead(code, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ error: { code: err.code || 'INTERNAL', message: err.message || 'Something went wrong' } }));
+        log({ service: serviceName, requestId, level: 'error', message: err.message });
+      }
+      log({ service: serviceName, requestId, method: req.method, path: req.url, status: res.statusCode, ms: Date.now() - started, stream: true });
+      return;
+    }
     let status; let payload;
     try {
-      const url = new URL(req.url, 'http://localhost');
       const matches = routes.filter(([, re]) => re.test(url.pathname));
       if (!matches.length) throw notFound('No such route');
       const route = matches.find(([m]) => m === req.method);
