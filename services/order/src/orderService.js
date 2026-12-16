@@ -9,6 +9,27 @@ const ITEM_STEPS = { confirmed: 'shipped', shipped: 'delivered' }; // what a sel
 function createOrderService({ store, products, now = () => new Date() }) {
   const uid = () => crypto.randomUUID();
 
+  // Live order updates: a watcher is called with every recorded status change for one order.
+  // A watcher that throws must not break the order, so each call is isolated.
+  const watchers = new Map(); // orderId -> Set(fn)
+  function watch(orderId, fn) {
+    if (!watchers.has(orderId)) watchers.set(orderId, new Set());
+    watchers.get(orderId).add(fn);
+    return () => {
+      const set = watchers.get(orderId);
+      if (!set) return;
+      set.delete(fn);
+      if (set.size === 0) watchers.delete(orderId);
+    };
+  }
+  function announce(order, reason) {
+    const listeners = watchers.get(order.id);
+    if (!listeners || listeners.size === 0) return;
+    const event = { orderId: order.id, number: order.number, status: order.status, paymentStatus: order.paymentStatus,
+      updatedAt: order.updatedAt, reason, history: order.history[order.history.length - 1] };
+    for (const fn of [...listeners]) { try { fn(event); } catch { /* ignore a broken watcher */ } }
+  }
+
   function summarize(items) {
     const s = store.settings;
     const subtotal = round2(items.reduce((t, i) => t + i.price * i.qty, 0));
@@ -86,9 +107,11 @@ function createOrderService({ store, products, now = () => new Date() }) {
   }
   function touch(order, note) {
     const before = order.status;
+    const recorded = order.history.length;
     order.status = overallStatus(order);
     order.updatedAt = now().toISOString();
     if (order.status !== before || note) order.history.push({ at: order.updatedAt, status: order.status, note: note || '' });
+    if (order.history.length !== recorded) announce(order, note || 'status');
     return order;
   }
 
@@ -127,6 +150,7 @@ function createOrderService({ store, products, now = () => new Date() }) {
     };
     store.orders.set(order.id, order);
     clearCart(user.sub);
+    announce(order, 'placed');
     return order;
   }
 
@@ -308,7 +332,7 @@ function createOrderService({ store, products, now = () => new Date() }) {
   }
 
   return { viewCart, addToCart, setCartQty, removeCartItem, clearCart, placeOrder, myOrders, sellerOrders, allOrders, getOrder, cancelOrder, sellerUpdate,
-    markPaid, markPaymentFailed, markRefunded, getInternal,
+    markPaid, markPaymentFailed, markRefunded, getInternal, watch,
     requestReturn, getReturnFor, myReturns, allReturns, sellerDecide, adminDecide, returnRefunded, getReturnInternal, hasPurchased, getSettings, updateSettings, summarize };
 }
 module.exports = { createOrderService };
