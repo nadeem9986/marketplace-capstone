@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info: { title: Support and analytics service, version: 0.1.0, description: "Tickets, the live chat socket, and the admin and seller reports. Reached through the gateway as /api/support/..." }
+paths:
+  /health: { get: { summary: Health check, responses: { '200': { description: "{ status, service, time }" } } } }
+  /stats: { get: { summary: "Open ticket counts (support, admin)", security: [{ bearer: [] }], responses: { '200': { description: "{ counts }" } } } }
+  /analytics/report: { get: { summary: "Full admin report: orders, users, products, categories, settings (admin)", security: [{ bearer: [] }], responses: { '200': { description: "{ report }" }, '404': { description: analytics is not set up } } } }
+  /analytics/seller: { get: { summary: "One seller's dashboard, from their own orders (seller)", security: [{ bearer: [] }], responses: { '200': { description: dashboard }, '404': { description: analytics is not set up } } } }
+  /tickets:
+    post: { summary: "Open a ticket { subject, text? } (customer, seller)", security: [{ bearer: [] }], responses: { '201': { description: "{ ticket }" }, '400': { description: SUBJECT_REQUIRED } } }
+    get: { summary: "Tickets I can see, optional ?status=", security: [{ bearer: [] }], responses: { '200': { description: "{ tickets }" } } }
+  /tickets/{id}: { get: { summary: "One ticket with its messages", security: [{ bearer: [] }], responses: { '200': { description: "{ ticket }" }, '404': { description: not found } } } }
+  /tickets/{id}/messages: { post: { summary: "Add a message { text }; live over the socket at /ws", security: [{ bearer: [] }], responses: { '201': { description: "{ message }" }, '400': { description: MESSAGE_REQUIRED }, '409': { description: TICKET_RESOLVED } } } }
+  /tickets/{id}/claim: { post: { summary: "Claim a ticket (support, admin)", security: [{ bearer: [] }], responses: { '200': { description: "{ ticket }" } } } }
+  /tickets/{id}/resolve: { post: { summary: "Resolve a ticket { note } (support, admin)", security: [{ bearer: [] }], responses: { '200': { description: "{ ticket }" }, '400': { description: RESOLUTION_REQUIRED } } } }
+components:
+  securitySchemes: { bearer: { type: http, scheme: bearer, bearerFormat: JWT } }
