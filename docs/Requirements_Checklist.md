@@ -54,7 +54,7 @@ Updated at the end of every phase.
 | T.3 | Event-driven order status updates | 5, 7 | The order service announces every recorded status change; `GET /orders/<id>/events` streams them as server-sent events behind the normal Authorization header, and the order page reloads when one arrives. Tests: `services/order/test/events.test.js`, `web/test/order-events.test.jsx`. A page that is closed still reads status on demand, and the stream does not replay missed events. Chat and ticket updates are live over WebSocket | done (server and web) |
 | T.4 | Docker per service, Docker Compose | 1 to 10 | Dockerfiles and docker-compose.yml written and read through; Docker not available here | untested |
 | T.5 | Env-based config, no secrets in git | all | .env.example, .gitignore | done |
-| T.6 | API docs for each service | all | openapi.yaml exists for: user, product, order. Other services are described in their phase docs | partial |
+| T.6 | API docs for each service | all | openapi.yaml for user, product, order, payment and support-and-analytics; the last two were checked route by route against their service's route table | done |
 | T.7 | Database schema diagrams | 10 | docs/Schema.md (Mermaid diagrams, show on GitHub) | done |
 | T.8 | Deployment guide | 10 | docs/Deployment_Guide.md (a plan; not run on those hosts) | written, untested |
 | T.9 | Responsive React web app | 4 to 9 | 34 web tests with a fake server; never opened in a real browser here | built, click-through untested |
