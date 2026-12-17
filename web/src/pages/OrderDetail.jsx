@@ -6,6 +6,7 @@ import { ErrorNote } from '../components.jsx';
 import { statusLabel } from './Orders.jsx';
 import { payForOrder } from '../pay.js';
 import { ReturnForm } from './Returns.jsx';
+import { useOrderEvents } from '../orderEvents.js';
 
 const STEPS = ['pending', 'confirmed', 'shipped', 'delivered'];
 
@@ -18,6 +19,9 @@ export default function OrderDetail() {
   const [notice, setNotice] = useState('');
   const load = () => api(`/orders/${id}`).then((r) => setOrder(r.order)).catch(setError);
   useEffect(() => { if (user) load(); }, [user, id]);
+  // The order service pushes a status change here, so the page refreshes its
+  // own data instead of waiting for the user to reload.
+  useOrderEvents(order && order.id, load);
 
   if (!user) return <p><Link to="/login">Log in</Link> to see this order.</p>;
   if (error) return <><ErrorNote error={error} /><Link to="/orders">Back to orders</Link></>;
