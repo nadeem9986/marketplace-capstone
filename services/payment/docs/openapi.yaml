@@ -1,0 +1,14 @@
+openapi: 3.0.3
+info: { title: Payment service, version: 0.1.0, description: "Razorpay test mode only. Reached through the gateway as /api/payments/..." }
+paths:
+  /health: { get: { summary: "Health check, reports the Razorpay mode", responses: { '200': { description: "{ status, service, mode, time }" } } } }
+  /create: { post: { summary: "Open a Razorpay order for an order's total { orderId } (customer)", security: [{ bearer: [] }], responses: { '200': { description: "{ paymentId, razorpayOrderId, keyId, amount, amountPaise, currency, mode }" }, '400': { description: ORDER_REQUIRED }, '404': { description: order not found or not mine }, '409': { description: ORDER_CANCELLED or ALREADY_PAID } } } }
+  /verify: { post: { summary: "Confirm a payment { orderId, razorpay_order_id, razorpay_payment_id, razorpay_signature } (customer); safe to repeat", security: [{ bearer: [] }], responses: { '200': { description: "{ status, invoiceNumber }" }, '400': { description: MISSING_FIELDS, ORDER_MISMATCH or BAD_SIGNATURE } } } }
+  /webhook: { post: { summary: "Razorpay calls this itself; x-razorpay-signature is the only proof. Duplicate events are ignored", responses: { '200': { description: "{ received } or { received, duplicate }" }, '400': { description: INVALID_JSON }, '403': { description: BAD_SIGNATURE } } } }
+  /mock-pay: { post: { summary: "Practice mode only: pretend the customer paid in the Razorpay window { orderId } (customer)", security: [{ bearer: [] }], responses: { '200': { description: same as /verify }, '400': { description: NOT_STARTED }, '404': { description: not in mock mode } } } }
+  /refundable: { get: { summary: "Payments that still have something left to refund (admin)", security: [{ bearer: [] }], responses: { '200': { description: "{ payments }" } } } }
+  /refund: { post: { summary: "Refund a paid order { orderId, reason?, returnId? } (admin); with returnId the return must be approved", security: [{ bearer: [] }], responses: { '201': { description: "{ refund }" }, '400': { description: RETURN_MISMATCH }, '409': { description: NOT_PAID, ALREADY_REFUNDED, NOT_APPROVED or TOO_MUCH } } } }
+  /invoice/{orderId}: { get: { summary: "Invoice for a paid order (owner or admin). Made when payment succeeds", security: [{ bearer: [] }], responses: { '200': { description: "{ invoice }" }, '404': { description: no invoice yet } } } }
+  /order/{orderId}: { get: { summary: "Payment state of an order, with its refunds (owner or admin)", security: [{ bearer: [] }], responses: { '200': { description: "{ payment }" }, '404': { description: no payment for this order } } } }
+components:
+  securitySchemes: { bearer: { type: http, scheme: bearer, bearerFormat: JWT } }
