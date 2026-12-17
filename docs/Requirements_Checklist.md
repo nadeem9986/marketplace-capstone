@@ -51,7 +51,7 @@ Updated at the end of every phase.
 | 8.6 | Dispute resolution | 8, 9 | support disputes tests, smoke-returns, web tests | done |
 | T.1 | Five microservices | 2 to 8 | user, product, order, payment, support-and-analytics, each in its own folder with its own tests, behind a gateway | done |
 | T.2 | MongoDB with indexes | 10 | Run against a real MongoDB 7 (Linux): all smokes pass, data survives restart. Indexes on users, products, reviews, wishlists. Order, payment, support use write-behind snapshots (no extra indexes) | done on Linux; Windows/Atlas untested |
-| T.3 | Event-driven order status updates | 5, 7 | Not built as events. Order status is read on demand. Chat and ticket updates are live over WebSocket | partial (gap) |
+| T.3 | Event-driven order status updates | 5, 7 | The order service announces every recorded status change; `GET /orders/<id>/events` streams them as server-sent events behind the normal Authorization header, and the order page reloads when one arrives. Tests: `services/order/test/events.test.js`, `web/test/order-events.test.jsx`. A page that is closed still reads status on demand, and the stream does not replay missed events. Chat and ticket updates are live over WebSocket | done (server and web) |
 | T.4 | Docker per service, Docker Compose | 1 to 10 | Dockerfiles and docker-compose.yml written and read through; Docker not available here | untested |
 | T.5 | Env-based config, no secrets in git | all | .env.example, .gitignore | done |
 | T.6 | API docs for each service | all | openapi.yaml exists for: user, product, order. Other services are described in their phase docs | partial |
