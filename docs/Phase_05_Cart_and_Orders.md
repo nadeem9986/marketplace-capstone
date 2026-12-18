@@ -22,12 +22,13 @@ npm run dev
 In a second window:
 ```
 node scripts\smoke-order.js
+node scripts\smoke-live-order.js
 ```
 It places an order, checks the stock dropped, confirms payment through the local dev key, tries a forbidden step, cancels, and checks the stock came back. All lines should say PASS.
 To click through it: `npm run web` in a third window, log in as `customer@demo.local` (password `Demo@12345`), add things to the cart and order.
 
 ## Honest limits
 - Until Phase 6, nothing marks an order paid in the web app. The smoke test does it with the dev key. So the seller screen stays empty from the browser for now.
-- Live push of status changes arrives with the chat work (Phase 7). For now the page shows the status when it loads.
+- Status changes are pushed: the order service streams them and the order page reloads when one arrives. `smoke-live-order.js` opens that stream through the gateway, ships the order as the seller and waits for the event. A page that is closed still reads the status when it opens, and events that happened while it was closed are not replayed.
 - Returns (after delivery) come in Phase 9.
 - Data is in memory. The Mongo store is part of hardening.
