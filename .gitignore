@@ -4,3 +4,5 @@ node_modules/
 .DS_Store
 dist/
 reports/
+# screenshots from the browser audits
+scripts/audit/shots/
