@@ -14,6 +14,7 @@ import Orders from './pages/Orders.jsx';
 import OrderDetail from './pages/OrderDetail.jsx';
 import { MyReturns, SellerReturns } from './pages/Returns.jsx';
 import SellerOrders from './pages/SellerOrders.jsx';
+import SellerProducts from './pages/SellerProducts.jsx';
 
 export default function App() {
   const { user, logout } = useAuth();
@@ -25,7 +26,7 @@ export default function App() {
           <NavLink to="/">Shop</NavLink>
           {user && user.role === 'customer' && <><NavLink to="/wishlist">Wishlist</NavLink><NavLink to="/cart">Cart</NavLink><NavLink to="/orders">Orders</NavLink><NavLink to="/returns">Returns</NavLink><NavLink to="/support">Help</NavLink></>}
           {user && (user.role === 'support' || user.role === 'admin') && <NavLink to="/agent">Support dashboard</NavLink>}
-          {user && user.role === 'seller' && <><NavLink to="/seller/orders">Incoming orders</NavLink><NavLink to="/seller/dashboard">My sales</NavLink><NavLink to="/seller/returns">Returns</NavLink><NavLink to="/support">Disputes</NavLink></>}
+          {user && user.role === 'seller' && <><NavLink to="/seller/products">My products</NavLink><NavLink to="/seller/orders">Incoming orders</NavLink><NavLink to="/seller/dashboard">My sales</NavLink><NavLink to="/seller/returns">Returns</NavLink><NavLink to="/support">Disputes</NavLink></>}
           {user && user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
           {user ? (
             <>
@@ -59,6 +60,7 @@ export default function App() {
           <Route path="/returns" element={<MyReturns />} />
           <Route path="/seller/returns" element={<SellerReturns />} />
           <Route path="/seller/orders" element={<SellerOrders />} />
+          <Route path="/seller/products" element={<SellerProducts />} />
           <Route path="*" element={<p>Page not found. <Link to="/">Back to shop</Link></p>} />
         </Routes>
       </main>
