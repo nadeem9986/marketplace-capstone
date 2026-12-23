@@ -24,5 +24,17 @@ paths:
   /internal/orders/{id}: { get: { summary: "Payment service only (x-internal-key). Blocked at the gateway.", responses: { '200': { description: order } } } }
   /internal/orders/{id}/paid: { post: { summary: "Payment service only. Safe to repeat.", responses: { '200': { description: order } } } }
   /internal/orders/{id}/payment-failed: { post: { summary: Payment service only, responses: { '200': { description: order } } } }
+  /{id}/events: { get: { summary: "Live updates for one order as Server-Sent Events (text/event-stream, event: order). Sent with fetch(), not EventSource, because the token goes in the Authorization header", security: [{ bearer: [] }], responses: { '200': { description: "stream; one comment line first, then event: order frames, a ping comment every 20s" }, '404': { description: not found } } } }
+  /{id}/returns: { post: { summary: "Ask to send items back { items: [{ itemId, qty }], reason }. Qty defaults to what is left on the line. Refund is price x qty, item price only", security: [{ bearer: [] }], responses: { '201': { description: return }, '400': { description: INVALID_QUANTITY, TOO_MANY or DUPLICATE_ITEM }, '403': { description: FORBIDDEN }, '404': { description: not found }, '409': { description: ALREADY_RETURNED or NOT_DELIVERED } } } }
+  /returns/mine: { get: { summary: My returns (customer, seller), security: [{ bearer: [] }], responses: { '200': { description: "{ returns }" } } } }
+  /returns/all: { get: { summary: Every return (admin, support), security: [{ bearer: [] }], responses: { '200': { description: "{ returns }" } } } }
+  /returns/{returnId}: { get: { summary: One return, for the buyer, the seller of an item in it, support or admin, security: [{ bearer: [] }], responses: { '200': { description: return }, '404': { description: not found } } } }
+  /returns/{returnId}/seller: { put: { summary: "Seller decision { decision: approve or reject, note? }", security: [{ bearer: [] }], responses: { '200': { description: return }, '403': { description: FORBIDDEN }, '409': { description: ALREADY_DECIDED } } } }
+  /returns/{returnId}/admin: { put: { summary: "Admin decision { decision: approve or reject, note? }. Approving asks the payment service for the refund", security: [{ bearer: [] }], responses: { '200': { description: return }, '409': { description: ALREADY_DECIDED } } } }
+  /internal/purchases: { get: { summary: "Support and review services only (x-internal-key). ?userId=&productId= says whether that buyer has a paid order with that product", responses: { '200': { description: "{ purchased }" } } } }
+  /internal/orders: { get: { summary: Payment and admin services only (x-internal-key). Every order", responses: { '200': { description: "{ orders }" } } } }
+  /internal/orders/{id}/refunded: { post: { summary: "Payment service only. Safe to repeat { refundId, amount }", responses: { '200': { description: order } } } }
+  /internal/returns/{id}: { get: { summary: Payment service only (x-internal-key). One return", responses: { '200': { description: return } } } }
+  /internal/returns/{id}/refunded: { post: { summary: "Payment service only. Records the refund { refundId, amount } and moves the units back to stock", responses: { '200': { description: return } } } }
 components:
   securitySchemes: { bearer: { type: http, scheme: bearer, bearerFormat: JWT } }
