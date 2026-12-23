@@ -30,7 +30,7 @@ async function startApp({ purchases } = {}) {
     const r = await call('POST', '/', { token, body: { name: 'Blue Shirt', description: 'Cotton shirt', price: 499, categoryId, stock: 10, ...extra } });
     return r.body.product;
   }
-  return { server, call, tokens, makeCategory, makeProduct, KEY, close: () => server.close() };
+  return { server, base, call, tokens, makeCategory, makeProduct, KEY, close: () => server.close() };
 }
 
 module.exports = { startApp };
