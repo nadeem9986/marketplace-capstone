@@ -12,7 +12,7 @@ Updated at the end of every phase.
 | 1.4 | Role-based access control | 2, 3 | 401/403 tests in user and product | done |
 | 1.5 | Passwords stored hashed | 2 | user tests | done |
 | 2.1 | Seller add/edit/remove products | 3 | Product service tests and smoke-product, plus a seller screen (`/seller/products`) with add, edit and remove, covered by `web/test/seller-products.test.jsx` and clicked through in Chrome on 2026-12-23: add a product, find it in the shop as a customer, change its price, remove it | done |
-| 2.2 | Product fields: name, description, images, price, category, stock, variants | 3 | product tests, plus the seller screen's add form (name, description, price, category, stock, one size/colour option with its own stock); image upload UI still missing | done (image upload todo) |
+| 2.2 | Product fields: name, description, images, price, category, stock, variants | 3 | Product tests, plus the seller screen: name, description, price, category, stock, image links (up to 8) and one size/colour option with its own stock. Images added as links render on the product page, checked in Chrome; uploading a picture from disk is still not built | done (file upload still missing) |
 | 2.3 | Categories and subcategories | 3 | categories tests | done |
 | 2.4 | Search and filter: name, category, price, rating | 3, 4 | search tests, web search test | done |
 | 2.5 | Reviews and ratings (purchased products) | 3, 5 | reviews tests incl. verified purchase, smoke-returns | done |
