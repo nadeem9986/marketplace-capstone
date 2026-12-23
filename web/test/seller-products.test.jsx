@@ -36,8 +36,7 @@ describe('seller products', () => {
     expect(screen.getByText(/5 in stock \(1 option\)/)).toBeTruthy();
   });
 
-  it('adds a product with a variant through the API', async () => {
-    let sent = null;
+  it('adds a product with a variant through the API', async () => {    let sent = null;
     backend({
       'GET /api/users/me': () => [200, { user: seller }],
       'GET /api/products/seller/mine': () => [200, { products: [pan] }],
@@ -87,5 +86,26 @@ describe('seller products', () => {
     backend({ 'GET /api/users/me': () => [200, { user: { id: 'u1', name: 'Asha', role: 'customer' } }] });
     open();
     await waitFor(() => expect(screen.getByText('This page is for sellers.')).toBeTruthy());
+  });
+});
+
+describe('a picture from the seller computer', () => {
+  it('uploads the file and puts the URL the service returns into the image links box', async () => {
+    let posted;
+    backend({
+      'GET /api/users/me': () => [200, { user: seller }],
+      'GET /api/products/seller/mine': () => [200, { products: [] }],
+      'GET /api/products/categories': () => [200, { categories: [{ id: 'c1', name: 'Shirts' }] }],
+      'POST /api/products/images': (u, o) => { posted = JSON.parse(o.body); return [201, { image: { id: 'img1', url: '/api/products/images/img1', contentType: 'image/png', bytes: 68 } }]; },
+    });
+    open();
+    const file = new File([new Uint8Array([137, 80, 78, 71])], 'shirt.png', { type: 'image/png' });
+    const input = await screen.findByLabelText('Upload a picture');
+    fireEvent.change(input, { target: { files: [file] } });
+    await waitFor(() => expect(posted).toBeTruthy());
+    expect(posted.filename).toBe('shirt.png');
+    expect(posted.contentType).toBe('image/png');
+    expect(String(posted.base64)).toMatch(/^data:image\/png;base64,/);
+    await waitFor(() => expect(document.querySelector('textarea[name=images]').value).toBe('/api/products/images/img1'));
   });
 });
