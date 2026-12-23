@@ -13,7 +13,7 @@ const suites = [
   ['services/payment', []],
   ['services/support', []],
   ['gateway', []],
-  ['scripts', ['dev-config.test.js', 'docker-config.test.js', 'spec-coverage.test.js']],
+  ['scripts', ['dev-config.test.js', 'docker-config.test.js', 'docker-files.test.js', 'spec-coverage.test.js']],
   ['mobile', []], // pure logic and API client of the mobile app (the screens need a phone to run)
 ];
 let failed = false;
