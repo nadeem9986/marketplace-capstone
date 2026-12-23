@@ -1,9 +1,6 @@
 # Starts the whole system:  docker compose up --build
-# Open http://localhost:8080/api/users/health (and products, orders, payments, support)
-# Phase 1: the five services are copies of services/template. Each gets its own folder when its phase starts.
-x-service: &service
-  build: ./services/template
-  restart: unless-stopped
+# Then open http://localhost:5173 (the web app) or http://localhost:8080/api/users/health (the API).
+# The web app is served by nginx, which forwards /api to the gateway.
 
 services:
   mongo:
@@ -24,6 +21,7 @@ services:
       SERVICE_NAME: user-service
       PORT: "3000"
       NODE_ENV: production
+      SEED_DEMO: "true"
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env and set JWT_SECRET}
       MONGO_URL: mongodb://mongo:27017
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
@@ -38,6 +36,7 @@ services:
       SERVICE_NAME: product-service
       PORT: "3000"
       NODE_ENV: production
+      SEED_DEMO: "true"
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env and set JWT_SECRET}
       INTERNAL_KEY: ${INTERNAL_KEY:?Copy .env.example to .env and set INTERNAL_KEY}
       ORDER_SERVICE_URL: http://order-service:3000
@@ -105,6 +104,13 @@ services:
       PAYMENT_SERVICE_URL: http://payment-service:3000
       SUPPORT_SERVICE_URL: http://support-service:3000
     depends_on: [user-service, product-service, order-service, payment-service, support-service]
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on: [gateway]
 
 volumes:
   mongo-data:
