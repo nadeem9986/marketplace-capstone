@@ -16,10 +16,10 @@ Updated at the end of every phase.
 | 2.3 | Categories and subcategories | 3 | categories tests | done |
 | 2.4 | Search and filter: name, category, price, rating | 3, 4 | search tests, web search test | done |
 | 2.5 | Reviews and ratings (purchased products) | 3, 5 | reviews tests incl. verified purchase, smoke-returns | done |
-| 3.1 | Shopping cart | 5 | order cart tests, smoke-order, web cart tests | done |
+| 3.1 | Shopping cart | 5 | Order cart tests, smoke-order, web cart tests, and a Chrome run on 2026-12-23: the plus button stops at the stock on hand, a line another buyer took shows a warning and blocks checkout, and an empty cart is handled | done |
 | 3.2 | Wishlist | 3, 4 | wishlist tests, web page tests | done |
 | 3.3 | Related and trending products | 3, 4 | search tests, web shop test | done |
-| 3.4 | Inventory tracking / stock updates | 3, 5 | stock tests, order tests, smoke-order (stock drops on order, returns on cancel) | done |
+| 3.4 | Inventory tracking / stock updates | 3, 5 | Stock tests, order tests, smoke-order (stock drops on order, returns on cancel); checked in Chrome: a product sold to zero leaves an "in stock only" search and its own page says out of stock | done |
 | 3.5 | Order summary with tax and shipping | 5, 8 | cart and settings tests | done (admin screen in Phase 8) |
 | 4.1 | Place order with many items | 5 | order tests, smoke-order | done |
 | 4.2 | Status: Pending, Confirmed, Shipped, Delivered, Cancelled | 5 | lifecycle tests | done (live push updates: Phase 7) |
