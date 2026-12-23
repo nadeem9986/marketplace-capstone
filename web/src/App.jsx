@@ -15,6 +15,7 @@ import OrderDetail from './pages/OrderDetail.jsx';
 import { MyReturns, SellerReturns } from './pages/Returns.jsx';
 import SellerOrders from './pages/SellerOrders.jsx';
 import SellerProducts from './pages/SellerProducts.jsx';
+import Account from './pages/Account.jsx';
 
 export default function App() {
   const { user, logout } = useAuth();
@@ -30,6 +31,7 @@ export default function App() {
           {user && user.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
           {user ? (
             <>
+              <NavLink to="/account">Account</NavLink>
               <span className="who">{user.name} ({user.role})</span>
               <button onClick={logout}>Log out</button>
             </>
@@ -51,6 +53,7 @@ export default function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/orders/:id" element={<OrderDetail />} />
+          <Route path="/account" element={<Account />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/seller/dashboard" element={<SellerDashboard />} />
           <Route path="/support" element={<Support />} />
