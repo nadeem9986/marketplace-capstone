@@ -133,3 +133,71 @@ test('internal purchase check says yes only for paid, kept items', async () => {
   assert.strictEqual(await check(), false);
   app.close();
 });
+
+// ---- part of a line (per-unit returns) ----
+
+const askUnits = (app, o, itemId, qty) => app.call('POST', `/${o.id}/returns`, {
+  token: app.tokens.customer, body: { items: [{ itemId, qty }], reason: 'One of them was damaged' },
+});
+async function drive(app, retId, sellerToken, amount) {
+  await app.call('PUT', `/returns/${retId}/seller`, { token: sellerToken, body: { decision: 'approve' } });
+  await app.call('PUT', `/returns/${retId}/admin`, { token: app.tokens.admin, body: { decision: 'approve' } });
+  return app.call('POST', `/internal/returns/${retId}/refunded`, { headers: { 'x-internal-key': app.KEY }, body: { refundId: 'rfnd_' + retId, amount } });
+}
+
+test('part of a line can go back: only those units are refunded and restocked', async () => {
+  const app = await startApp();
+  const o = await delivered(app); // 2 x pan at 300
+  const first = await askUnits(app, o, pan(o).id, 1);
+  assert.strictEqual(first.status, 201);
+  assert.strictEqual(first.body.return.amount, 300);
+  assert.strictEqual(first.body.return.items[0].qty, 1);
+  const stockBefore = app.products.db.get('pan').stock;
+  const done = await drive(app, first.body.return.id, app.tokens.seller2, 300);
+  assert.strictEqual(done.status, 200);
+  assert.strictEqual(app.products.db.get('pan').stock, stockBefore + 1); // one unit back, not two
+  let order = (await app.call('GET', `/${o.id}`, { token: app.tokens.customer })).body.order;
+  assert.strictEqual(pan(order).status, 'delivered'); // the line is not finished
+  assert.strictEqual(pan(order).returnedQty, 1);
+  assert.strictEqual(order.refundedAmount, 300);
+
+  // the remaining unit can still be sent back, and then the line is returned
+  const second = await askUnits(app, order, pan(order).id, 1);
+  assert.strictEqual(second.status, 201);
+  assert.strictEqual(second.body.return.amount, 300);
+  await drive(app, second.body.return.id, app.tokens.seller2, 300);
+  order = (await app.call('GET', `/${o.id}`, { token: app.tokens.customer })).body.order;
+  assert.strictEqual(pan(order).status, 'returned');
+  assert.strictEqual(pan(order).returnedQty, 2);
+  assert.strictEqual(order.refundedAmount, 600);
+  app.close();
+});
+
+test('asking for more units than are left is refused, and so is zero', async () => {
+  const app = await startApp();
+  const o = await delivered(app);
+  const tooMany = await askUnits(app, o, pan(o).id, 3);
+  assert.strictEqual(tooMany.status, 400);
+  assert.strictEqual(tooMany.body.error.code, 'TOO_MANY');
+  const zero = await askUnits(app, o, pan(o).id, 0);
+  assert.strictEqual(zero.status, 400);
+  assert.strictEqual(zero.body.error.code, 'INVALID_QUANTITY');
+  const none = await app.call('POST', `/${o.id}/returns`, { token: app.tokens.customer, body: { items: [], reason: 'One of them was damaged' } });
+  assert.strictEqual(none.status, 400);
+  // a part of a line leaves the rest available, but the line cannot be asked for twice at once
+  assert.strictEqual((await askUnits(app, o, pan(o).id, 1)).status, 201);
+  assert.strictEqual((await askUnits(app, o, pan(o).id, 1)).body.error.code, 'ALREADY_REQUESTED');
+  app.close();
+});
+
+test('a rejected partial return leaves the units available again', async () => {
+  const app = await startApp();
+  const o = await delivered(app);
+  const r = (await askUnits(app, o, pan(o).id, 1)).body.return;
+  await app.call('PUT', `/returns/${r.id}/seller`, { token: app.tokens.seller2, body: { decision: 'reject', note: 'Looks fine to me' } });
+  await app.call('PUT', `/returns/${r.id}/admin`, { token: app.tokens.admin, body: { decision: 'reject', note: 'Agreed' } });
+  const again = await askUnits(app, o, pan(o).id, 2);
+  assert.strictEqual(again.status, 201);
+  assert.strictEqual(again.body.return.amount, 600);
+  app.close();
+});
