@@ -49,6 +49,16 @@ describe('cart', () => {
     expect(screen.getByRole('button', { name: 'Place order' }).disabled).toBe(true);
   });
 
+  it('will not raise the quantity past the stock on hand', async () => {
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/orders/cart': () => [200, { items: [{ ...line, qty: 2, available: 2 }], summary }],
+    });
+    open('/cart');
+    await waitFor(() => expect(screen.getByLabelText('More Pan')).toBeTruthy());
+    expect(screen.getByLabelText('More Pan').disabled).toBe(true);
+  });
+
   it('places the order and goes to the order page', async () => {
     let posted;
     backend({
