@@ -8,6 +8,7 @@ function createMemoryStore() {
   const products = new Map();
   const reviews = [];
   const wishlists = new Map(); // userId -> Set(productId)
+  const images = new Map(); // id -> { id, contentType, bytes, filename }
   const id = () => crypto.randomUUID();
 
   return {
@@ -33,6 +34,10 @@ function createMemoryStore() {
     async getWishlist(userId) { return [...(wishlists.get(userId) || [])]; },
     async addWish(userId, pid) { if (!wishlists.has(userId)) wishlists.set(userId, new Set()); wishlists.get(userId).add(pid); },
     async removeWish(userId, pid) { const s = wishlists.get(userId); return s ? s.delete(pid) : false; },
+
+    // uploaded product images (bytes, kept in memory like everything else here)
+    async saveImage(img) { const d = { ...img, id: id() }; images.set(d.id, d); return d; },
+    async getImage(iid) { return images.get(iid) || null; },
   };
 }
 

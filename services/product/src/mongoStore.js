@@ -12,10 +12,12 @@ async function createMongoStore(url, dbName = 'product_db') {
   const products = db.collection('products');
   const reviews = db.collection('reviews');
   const wishlists = db.collection('wishlists');
+  const images = db.collection('images');
   await products.createIndex({ id: 1 }, { unique: true });
   await categories.createIndex({ id: 1 }, { unique: true });
   await reviews.createIndex({ productId: 1, userId: 1 }, { unique: true });
   await wishlists.createIndex({ userId: 1, productId: 1 }, { unique: true });
+  await images.createIndex({ id: 1 }, { unique: true });
 
   const clean = (d) => { if (!d) return null; const { _id, ...rest } = d; return rest; };
   const id = () => crypto.randomUUID();
@@ -41,6 +43,9 @@ async function createMongoStore(url, dbName = 'product_db') {
     async getWishlist(userId) { return (await wishlists.find({ userId }).toArray()).map((w) => w.productId); },
     async addWish(userId, pid) { await wishlists.updateOne({ userId, productId: pid }, { $setOnInsert: { userId, productId: pid } }, { upsert: true }); },
     async removeWish(userId, pid) { return (await wishlists.deleteOne({ userId, productId: pid })).deletedCount > 0; },
+
+    async saveImage(img) { return insert(images, img); },
+    async getImage(iid) { return clean(await images.findOne({ id: iid })); },
     async close() { await client.close(); },
   };
 }

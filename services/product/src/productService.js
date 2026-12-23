@@ -27,7 +27,9 @@ function images(v) {
   if (v === undefined) return [];
   if (!Array.isArray(v) || v.length > 8) throw bad('INVALID_IMAGES', 'images must be a list of up to 8 links');
   return v.map((u) => {
-    if (!/^https?:\/\/\S+$/i.test(String(u)) || String(u).length > 500) throw bad('INVALID_IMAGES', 'each image must be an http(s) link');
+    const isLink = /^https?:\/\/\S+$/i.test(String(u));
+    const isUpload = /^\/api\/products\/images\/[\w-]+$/.test(String(u));
+    if ((!isLink && !isUpload) || String(u).length > 500) throw bad('INVALID_IMAGES', 'each image must be an http(s) link or an uploaded image URL');
     return String(u);
   });
 }
@@ -288,11 +290,36 @@ function createProductService({ store, purchases = null }) {
     }
   }
 
+  // Uploaded product images. A seller sends the file as base64; the service keeps the bytes and
+  // hands back a URL on this service, which is what the product's images list stores. Links still
+  // work, so nothing that already had an http(s) image needs to change.
+  const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
+  const MAX_IMAGE_BYTES = 1_500_000;
+
+  async function uploadImage({ filename, contentType, base64 } = {}) {
+    const type = String(contentType || '').toLowerCase().split(';')[0].trim();
+    if (!IMAGE_TYPES.includes(type)) throw bad('INVALID_IMAGE_TYPE', 'the image must be a PNG, JPEG or WebP');
+    const data = String(base64 || '').replace(/^data:[^;]+;base64,/, '');
+    if (!data) throw bad('INVALID_IMAGE', 'base64 is required');
+    const bytes = Buffer.from(data, 'base64');
+    if (!bytes.length) throw bad('INVALID_IMAGE', 'the image is empty');
+    if (bytes.length > MAX_IMAGE_BYTES) throw bad('IMAGE_TOO_LARGE', `the image must be ${MAX_IMAGE_BYTES} bytes or less`);
+    const saved = await store.saveImage({ contentType: type, bytes, filename: String(filename || '').slice(0, 120) });
+    return { id: saved.id, url: `/api/products/images/${saved.id}`, contentType: type, bytes: bytes.length };
+  }
+
+  async function getImage(id) {
+    const img = await store.getImage(id);
+    if (!img) throw notFound('Image not found');
+    return img;
+  }
+
   return {
     createCategory, updateCategory, deleteCategory, listCategories: () => store.listCategories(),
-    createProduct, updateProduct, removeProduct, getProduct, search, sellerProducts, trending, related,
+    createProduct, updateProduct, removeProduct, getProduct, search, sellerProducts, trending, related, uploadImage, getImage,
     addReview, listReviews, wishlist, addWish, removeWish, reserveStock: locked(reserveStock), releaseStock: locked(releaseStock),
   };
 }
+
 
 module.exports = { createProductService };

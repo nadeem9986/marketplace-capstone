@@ -8,10 +8,10 @@ const { HttpError, bad, unauthorized, forbidden, notFound } = require('./errors'
 
 function log(fields) { console.log(JSON.stringify({ time: new Date().toISOString(), ...fields })); }
 
-function readJson(req) {
+function readJson(req, limit = 200_000) {
   return new Promise((resolve, reject) => {
     let raw = '';
-    req.on('data', (c) => { raw += c; if (raw.length > 200_000) reject(bad('BODY_TOO_LARGE', 'Request body is too large')); });
+    req.on('data', (c) => { raw += c; if (raw.length > limit) reject(bad('BODY_TOO_LARGE', 'Request body is too large')); });
     req.on('end', () => {
       if (!raw) return resolve({});
       try { resolve(JSON.parse(raw)); } catch { reject(bad('INVALID_JSON', 'Body must be valid JSON')); }
@@ -43,6 +43,9 @@ function createApp({ productService, jwtSecret, internalKey, serviceName = 'prod
     ['PUT', /^\/categories\/([\w-]+)$/, async ({ req, params, body }) => { auth(req, ['admin']); return [200, { category: await productService.updateCategory(params[0], body) }]; }],
     ['DELETE', /^\/categories\/([\w-]+)$/, async ({ req, params }) => { auth(req, ['admin']); await productService.deleteCategory(params[0]); return [204, null]; }],
 
+    // An uploaded image comes in as base64, so this route gets a much bigger body than the rest.
+    ['POST', /^\/images$/, async ({ req, body }) => { auth(req, ['seller']); return [201, { image: await productService.uploadImage(body) }]; }],
+
     ['GET', /^\/trending$/, async () => [200, { products: await productService.trending() }]],
     ['GET', /^\/seller\/mine$/, async ({ req }) => [200, { products: await productService.sellerProducts(auth(req, ['seller']).sub) }]],
 
@@ -70,12 +73,23 @@ function createApp({ productService, jwtSecret, internalKey, serviceName = 'prod
     let status; let payload;
     try {
       const url = new URL(req.url, 'http://localhost');
+      // An uploaded image is bytes, not JSON, so it leaves before the JSON dispatcher.
+      const imagePath = req.method === 'GET' && /^\/images\/([\w-]+)$/.exec(url.pathname);
+      if (imagePath) {
+        const img = await productService.getImage(imagePath[1]);
+        const bytes = Buffer.isBuffer(img.bytes) ? img.bytes : Buffer.from(img.bytes.buffer || img.bytes);
+        res.writeHead(200, { 'content-type': img.contentType, 'content-length': bytes.length, 'cache-control': 'public, max-age=31536000, immutable' });
+        res.end(bytes);
+        log({ service: serviceName, requestId, method: req.method, path: req.url, status: 200, ms: Date.now() - started });
+        return;
+      }
       const matches = routes.filter(([, re]) => re.test(url.pathname));
       if (!matches.length) throw notFound('No such route');
       const route = matches.find(([m]) => m === req.method);
       if (!route) throw new HttpError(405, 'METHOD_NOT_ALLOWED', 'Method not allowed');
       const params = url.pathname.match(route[1]).slice(1);
-      const body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readJson(req) : {};
+      const limit = url.pathname === '/images' ? 3_000_000 : 200_000;
+      const body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readJson(req, limit) : {};
       [status, payload] = await route[2]({ req, params, body, url });
     } catch (err) {
       if (err instanceof HttpError) { status = err.status; payload = { error: { code: err.code, message: err.message } }; }
