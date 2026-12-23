@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -12,6 +12,8 @@ export default function SellerProducts() {
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState('');
   const [editing, setEditing] = useState(null);
+  const addImages = useRef(null);
+  const editImages = useRef(null);
 
   function load() {
     api('/products/seller/mine').then((r) => setMine(r.products)).catch(setError);
@@ -21,6 +23,26 @@ export default function SellerProducts() {
 
   if (loading) return <p>Loading…</p>;
   if (!user || user.role !== 'seller') return <p>This page is for sellers.</p>;
+
+  // A picture from the seller's own computer: read it, post it, and put the URL the service
+  // hands back into the image links box, so the rest of the form does not change.
+  async function uploadPicture(e, ref) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    setError(null); setNotice('');
+    try {
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('The file could not be read'));
+        reader.readAsDataURL(file);
+      });
+      const r = await api('/products/images', { method: 'POST', body: { filename: file.name, contentType: file.type, base64: dataUrl } });
+      const box = ref.current;
+      if (box) box.value = [box.value.trim(), r.image.url].filter(Boolean).join('\n');
+      setNotice(`${file.name} uploaded. Save the product to keep it.`);
+    } catch (err) { setError(err); }
+  }
 
   async function add(e) {
     e.preventDefault();
@@ -84,7 +106,8 @@ export default function SellerProducts() {
         <h2>Add a product</h2>
         <label>Name <input name="name" required minLength="2" maxLength="120" /></label>
         <label>Description <textarea name="description" rows="2" maxLength="5000" /></label>
-        <label>Image links <textarea name="images" rows="2" placeholder="https://... one per line" /></label>
+        <label>Picture from your computer <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload a picture" onChange={(e) => uploadPicture(e, addImages)} /></label>
+        <label>Image links <textarea name="images" ref={addImages} rows="2" placeholder="https://... one per line" /></label>
         <label>Price <input name="price" type="number" min="1" step="1" required /></label>
         <label>Category
           <select name="categoryId" required defaultValue="">
@@ -109,7 +132,8 @@ export default function SellerProducts() {
               <form onSubmit={(e) => save(e, p)} className="stack narrow">
                 <label>Name <input name="name" defaultValue={p.name} required minLength="2" /></label>
                 <label>Price <input name="price" type="number" min="1" defaultValue={p.price} required /></label>
-                <label>Image links <textarea name="images" rows="2" defaultValue={(p.images || []).join('\n')} placeholder="https://... one per line" /></label>
+                <label>Picture from your computer <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Upload a picture" onChange={(e) => uploadPicture(e, editImages)} /></label>
+                <label>Image links <textarea name="images" ref={editImages} rows="2" defaultValue={(p.images || []).join('\n')} placeholder="https://... one per line" /></label>
                 {(!p.variants || p.variants.length === 0) && <label>Stock <input name="stock" type="number" min="0" defaultValue={p.stock} /></label>}
                 <div><button>Save</button> <button type="button" className="link" onClick={() => setEditing(null)}>Cancel</button></div>
               </form>
