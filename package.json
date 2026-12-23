@@ -7,6 +7,7 @@
     "test": "node scripts/test-all.js",
     "install:web": "npm install --prefix web",
     "install:services": "node scripts/install-services.js",
-    "web": "npm run dev --prefix web"
+    "web": "npm run dev --prefix web",
+    "audit:browser": "node scripts/audit/flow.js all && node scripts/audit/partial-return.js"
   }
 }
