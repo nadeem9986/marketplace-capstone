@@ -25,33 +25,45 @@ function ReturnRow({ r, children }) {
   );
 }
 
-// On the order page: pick delivered items, say why, add up to 3 photo links.
+// On the order page: pick delivered items, choose how many of each to send back, say why, add up to 3 photo links.
 export function ReturnForm({ order, onDone }) {
   const [picked, setPicked] = useState({});
+  const [howMany, setHowMany] = useState({});
   const [reason, setReason] = useState('');
   const [images, setImages] = useState('');
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState('');
-  const eligible = order.items.filter((i) => i.status === 'delivered');
+  const left = (i) => i.qty - (i.returnedQty || 0);
+  const eligible = order.items.filter((i) => i.status === 'delivered' && left(i) > 0);
   if (eligible.length === 0) return null;
+  const qtyOf = (i) => {
+    const wanted = Number(howMany[i.id] === undefined ? left(i) : howMany[i.id]);
+    return Number.isInteger(wanted) && wanted >= 1 && wanted <= left(i) ? wanted : left(i);
+  };
   async function submit(e) {
     e.preventDefault(); setError(null); setNotice('');
-    const itemIds = Object.keys(picked).filter((k) => picked[k]);
+    const items = eligible.filter((i) => picked[i.id]).map((i) => ({ itemId: i.id, qty: qtyOf(i) }));
+    if (items.length === 0) { setError({ message: 'Pick at least one item to send back.' }); return; }
     const links = images.split(/\s+/).filter(Boolean);
     try {
-      await api(`/orders/${order.id}/returns`, { method: 'POST', body: { itemIds, reason, images: links } });
-      setNotice('Return requested. The seller will review it.'); setPicked({}); setReason(''); setImages(''); if (onDone) onDone();
+      await api(`/orders/${order.id}/returns`, { method: 'POST', body: { items, reason, images: links } });
+      setNotice('Return requested. The seller will review it.'); setPicked({}); setHowMany({}); setReason(''); setImages(''); if (onDone) onDone();
     } catch (err) { setError(err); }
   }
   return (
     <form onSubmit={submit} className="form">
       <h2>Return items</h2>
-      <p className="muted">Pick what you want to send back. Items can be returned for a few days after delivery.</p>
+      <p className="muted">Pick what you want to send back, and how many. Items can be returned for a few days after delivery.</p>
       {eligible.map((i) => (
-        <label key={i.id}>
-          <input type="checkbox" checked={!!picked[i.id]} onChange={(e) => setPicked({ ...picked, [i.id]: e.target.checked })} /> {i.name} ({i.qty} × {money(i.price)})
-          {i.qty > 1 && <span className="muted"> - returning this line sends back all {i.qty} and refunds {money(i.price * i.qty)}</span>}
-        </label>
+        <div key={i.id}>
+          <label>
+            <input type="checkbox" checked={!!picked[i.id]} onChange={(e) => setPicked({ ...picked, [i.id]: e.target.checked })} /> {i.name} ({i.qty} × {money(i.price)})
+          </label>
+          {picked[i.id] && left(i) > 1 && (
+            <label>How many <input type="number" min="1" max={left(i)} value={howMany[i.id] === undefined ? left(i) : howMany[i.id]} onChange={(e) => setHowMany({ ...howMany, [i.id]: e.target.value })} aria-label={`How many ${i.name}`} /> of {left(i)}</label>
+          )}
+          {picked[i.id] && <div className="muted">Refund {money(i.price * qtyOf(i))}</div>}
+        </div>
       ))}
       <label>Why are you returning it? <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} required /></label>
       <label>Photo links (optional, up to 3, separated by spaces) <input value={images} onChange={(e) => setImages(e.target.value)} placeholder="https://..." /></label>
