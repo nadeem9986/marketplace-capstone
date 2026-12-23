@@ -67,6 +67,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Copy .env.example to .env and set JWT_SECRET}
       INTERNAL_KEY: ${INTERNAL_KEY:?Copy .env.example to .env and set INTERNAL_KEY}
       ORDER_SERVICE_URL: http://order-service:3000
+      # With no Razorpay keys the service uses its own mock client, and this lets the buyer finish
+      # that payment. Set it to false when real TEST keys are supplied.
+      ALLOW_MOCK_PAY: ${ALLOW_MOCK_PAY:-true}
       RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}

@@ -17,7 +17,11 @@ Demo logins (password `Demo@12345`): customer@demo.local, seller@demo.local, adm
 copy .env.example .env      # then edit JWT_SECRET and INTERNAL_KEY
 docker compose up --build
 ```
-Open http://localhost:5173 for the app; the API is on http://localhost:8080. The web app is served by nginx, which forwards `/api` to the gateway. The demo accounts and catalogue are seeded on first start, so the logins above work here too. No Docker image has been built in the environment this project was developed in, so treat this path as written-and-checked rather than proven.
+Open http://localhost:5173 for the app; the API is on http://localhost:8080. The web app is served by nginx, which forwards `/api` to the gateway. The demo accounts and catalogue are seeded on first start, so the logins above work here too.
+
+Payments: with no Razorpay keys in `.env`, the payment service uses its own mock client and `ALLOW_MOCK_PAY=true` in the compose file lets a buyer finish the payment, so the whole flow works out of the box. Put real TEST keys (`rzp_test_...`) in `.env` and set `ALLOW_MOCK_PAY=false` to go through Razorpay instead.
+
+No Docker image has been built in the environment this project was developed in, so treat this path as written-and-checked rather than proven. `scripts/docker-config.test.js` and `scripts/docker-files.test.js` check the files against the code without a daemon.
 
 ## Read next
 - docs/Requirements_Checklist.md : every requirement of the brief, its proof, and its honest status
