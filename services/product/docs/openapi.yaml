@@ -17,6 +17,9 @@ paths:
         - { name: limit, in: query, schema: { type: integer, maximum: 50 } }
       responses: { '200': { description: "{ total, page, limit, products }" }, '400': { description: Bad filter } }
     post: { summary: Create product (seller), security: [{ bearer: [] }], responses: { '201': { description: created }, '400': { description: invalid }, '403': { description: not a seller } } }
+  /images:
+    post: { summary: "Upload a product picture { filename, contentType, base64 }. PNG, JPEG or WebP, 1.5 MB or less. Seller only", security: [{ bearer: [] }], responses: { '201': { description: "{ image: { id, url, contentType, bytes } }" }, '400': { description: INVALID_IMAGE_TYPE, INVALID_IMAGE or IMAGE_TOO_LARGE }, '403': { description: FORBIDDEN } } }
+  /images/{id}: { get: { summary: The picture's bytes, with its content-type. Public, cached for a year", responses: { '200': { description: the image bytes }, '404': { description: not found } } } }
   /trending: { get: { summary: Top products, responses: { '200': { description: ok } } } }
   /seller/mine: { get: { summary: The seller's own products, security: [{ bearer: [] }], responses: { '200': { description: ok } } } }
   /categories:
