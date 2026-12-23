@@ -44,6 +44,17 @@ describe('returns', () => {
     expect(posted).toEqual({ itemIds: ['i1'], reason: 'Arrived damaged', images: ['https://x.test/a.jpg', 'https://x.test/b.jpg'] });
   });
 
+  it('tells the buyer that a multi-unit line is returned in full', async () => {
+    const multi = { ...order, items: [{ id: 'i1', name: 'Pan', qty: 2, price: 300, status: 'delivered' }], refundStatus: null, refundedAmount: 0 };
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/orders/o1': () => [200, { order: multi }],
+    });
+    open('/orders/o1');
+    await waitFor(() => screen.getByText('Return items'));
+    expect(screen.getByText(/returning this line sends back all 2 and refunds ₹600\.00/)).toBeTruthy();
+  });
+
   it('shows the server error when a return is refused', async () => {
     backend({
       'GET /api/users/me': () => [200, { user: customer }],
