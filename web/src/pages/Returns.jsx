@@ -48,7 +48,10 @@ export function ReturnForm({ order, onDone }) {
       <h2>Return items</h2>
       <p className="muted">Pick what you want to send back. Items can be returned for a few days after delivery.</p>
       {eligible.map((i) => (
-        <label key={i.id}><input type="checkbox" checked={!!picked[i.id]} onChange={(e) => setPicked({ ...picked, [i.id]: e.target.checked })} /> {i.name} ({i.qty} × {money(i.price)})</label>
+        <label key={i.id}>
+          <input type="checkbox" checked={!!picked[i.id]} onChange={(e) => setPicked({ ...picked, [i.id]: e.target.checked })} /> {i.name} ({i.qty} × {money(i.price)})
+          {i.qty > 1 && <span className="muted"> - returning this line sends back all {i.qty} and refunds {money(i.price * i.qty)}</span>}
+        </label>
       ))}
       <label>Why are you returning it? <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} required /></label>
       <label>Photo links (optional, up to 3, separated by spaces) <input value={images} onChange={(e) => setImages(e.target.value)} placeholder="https://..." /></label>
