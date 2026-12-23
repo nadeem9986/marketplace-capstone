@@ -49,7 +49,7 @@ export default function OrderDetail() {
       )}
       <ul className="lines">
         {order.items.map((i) => (
-          <li key={i.id}><div>{i.name} {i.variantLabel && <span className="muted">({i.variantLabel})</span>}<div className="muted">{i.qty} × {money(i.price)} · {statusLabel[i.status]}</div></div><div>{money(i.price * i.qty)}</div></li>
+          <li key={i.id}><div><Link to={`/product/${i.productId}`}>{i.name}</Link> {i.variantLabel && <span className="muted">({i.variantLabel})</span>}<div className="muted">{i.qty} × {money(i.price)} · {statusLabel[i.status]}</div></div><div>{money(i.price * i.qty)}</div></li>
         ))}
       </ul>
       {order.total !== undefined && (
