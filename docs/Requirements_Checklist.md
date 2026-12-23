@@ -4,11 +4,11 @@ Every line of the capstone brief, the phase that delivers it, the test that prov
 Status words: **done** (built and tests run and pass), **todo** (not built yet), **untested** (built, but could not be run here).
 Updated at the end of every phase.
 
-| # | Requirement (from the brief) | Phase | Proof | Status |
+| # | Requirement (from the brief) | Phase | Proof | status |
 | --- | --- | --- | --- | --- |
 | 1.1 | Roles: customer, seller, admin (plus support staff) | 2 | services/user tests, smoke-user | done |
 | 1.2 | Register and login with JWT | 2 | services/user tests, smoke-user | done |
-| 1.3 | Profile, addresses, preferences | 2 | services/user tests (preferences: check in Phase 4 UI) | done (preferences todo) |
+| 1.3 | Profile, addresses, preferences | 2, 4 | user service tests, plus `/account` in the web app: name, phone and two preferences save and come back after a reload, and an address can be added and removed. Clicked through in Chrome on 2026-12-24 (`web/test/account-page.test.jsx`, audit/account-browser.js) | done |
 | 1.4 | Role-based access control | 2, 3 | 401/403 tests in user and product | done |
 | 1.5 | Passwords stored hashed | 2 | user tests | done |
 | 2.1 | Seller add/edit/remove products | 3 | Product service tests and smoke-product, plus a seller screen (`/seller/products`) with add, edit and remove, covered by `web/test/seller-products.test.jsx` and clicked through in Chrome on 2026-12-23: add a product, find it in the shop as a customer, change its price, remove it | done |
@@ -32,22 +32,22 @@ Updated at the end of every phase.
 | 5.4 | Invoice on success | 6 | Payment tests, web test (invoice page, print/save as PDF) | done |
 | 5.5 | Refunds | 6, 9 | Payment tests, smoke-payment, smoke-returns | done |
 | 5.6 | Webhooks | 6 | Payment tests (signature check, repeat-safe) | done |
-| 6.1 | Live chat over WebSocket | 7 | Done (own small WebSocket server, through the gateway) | Support chat tests, gateway test, smoke-support |
-| 6.2 | Customer starts chat | 7 | Done (also from an order page) | Support tests, web test |
-| 6.3 | Support agent dashboard, many chats | 7 | Done (live alert for new chats). Chrome run: a reply sent from the dashboard appears on the customer's open chat page without a reload | Web test, smoke-support, live check |
+| 6.1 | Live chat over WebSocket | 7 | Support chat tests, gateway test, smoke-support | done (own small WebSocket server, through the gateway) |
+| 6.2 | Customer starts chat | 7 | Support tests, web test | done (also from an order page) |
+| 6.3 | Support agent dashboard, many chats | 7 | Web test, smoke-support, live check | done (live alert for new chats). Chrome run: a reply sent from the dashboard appears on the customer's open chat page without a reload |
 | 6.4 | Chat history | 7, 10 | Ticket tests; saved in MongoDB when MONGO_URL is set (run on Linux) | done |
-| 6.5 | Tickets | 7 | Done (open, in progress, resolved, reopen) | Ticket tests |
-| 7.1 | Sales and revenue reports | 8 | Done (revenue by day, average order, commission) | analytics tests, smoke-analytics, Python report tests |
-| 7.2 | Seller performance | 8 | Done (admin table and seller own dashboard) | analytics API tests, web test |
-| 7.3 | Customer analytics | 8 | Done (sign-ups per day, most active customers) | analytics tests |
-| 7.4 | Product analytics, low-stock alerts | 8 | Done (best sellers, low-stock list, category performance) | analytics tests, web test |
-| 7.5 | Order analytics | 8 | Done (status counts, average order value, delivered rate) | analytics tests |
-| 7.6 | Revenue dashboard with charts | 8 | Done (bar charts built from plain page elements) | web test; not seen in a real browser |
-| 8.1 | Admin: view, activate, deactivate users | 2, 8 | Done (Admin, Users tab) | user tests, web test |
-| 8.2 | Seller approval | 2, 8 | Done (Admin, approve button) | user tests, web test, smoke |
-| 8.3 | Product moderation | 3, 8 | Done (Admin, Catalogue tab, remove listing) | product tests; web screen not click-tested |
-| 8.4 | Category management | 3, 8 | Done (Admin, Catalogue tab, add/delete) | categories tests; web screen not click-tested |
-| 8.5 | Platform settings: tax, shipping, commission | 8 | Done (Admin, Platform settings) | order tests, web test, smoke-analytics |
+| 6.5 | Tickets | 7 | Ticket tests | done (open, in progress, resolved, reopen) |
+| 7.1 | Sales and revenue reports | 8 | analytics tests, smoke-analytics, Python report tests | done (revenue by day, average order, commission) |
+| 7.2 | Seller performance | 8 | analytics API tests, web test | done (admin table and seller own dashboard) |
+| 7.3 | Customer analytics | 8 | analytics tests | done (sign-ups per day, most active customers) |
+| 7.4 | Product analytics, low-stock alerts | 8 | analytics tests, web test | done (best sellers, low-stock list, category performance) |
+| 7.5 | Order analytics | 8 | analytics tests | done (status counts, average order value, delivered rate) |
+| 7.6 | Revenue dashboard with charts | 8 | web test; not seen in a real browser | done (bar charts built from plain page elements) |
+| 8.1 | Admin: view, activate, deactivate users | 2, 8 | user tests, web test | done (Admin, Users tab) |
+| 8.2 | Seller approval | 2, 8 | user tests, web test, smoke | done (Admin, approve button) |
+| 8.3 | Product moderation | 3, 8 | product tests; web screen not click-tested | done (Admin, Catalogue tab, remove listing) |
+| 8.4 | Category management | 3, 8 | categories tests; web screen not click-tested | done (Admin, Catalogue tab, add/delete) |
+| 8.5 | Platform settings: tax, shipping, commission | 8 | order tests, web test, smoke-analytics | done (Admin, Platform settings) |
 | 8.6 | Dispute resolution | 8, 9 | support disputes tests, smoke-returns, web tests | done |
 | T.1 | Five microservices | 2 to 8 | user, product, order, payment, support-and-analytics, each in its own folder with its own tests, behind a gateway | done |
 | T.2 | MongoDB with indexes | 10 | Run against a real MongoDB 7 (Linux): all smokes pass, data survives restart. Indexes on users, products, reviews, wishlists. Order, payment, support use write-behind snapshots (no extra indexes) | done on Linux; Windows/Atlas untested |
