@@ -239,28 +239,47 @@ function createOrderService({ store, products, now = () => new Date() }) {
   async function requestReturn(user, orderId, body) {
     const o = store.orders.get(orderId);
     if (!o || o.customerId !== user.sub) throw notFound('Order not found');
-    const ids = Array.isArray(body.itemIds) ? [...new Set(body.itemIds.map(String))] : [];
-    if (ids.length === 0) throw bad('ITEMS_REQUIRED', 'Choose at least one item to return');
+    // Two accepted shapes: itemIds (return the whole line) or items: [{ itemId, qty }] (return part of a line).
+    let asked = [];
+    if (Array.isArray(body.items) && body.items.length) {
+      asked = body.items.map((x) => ({ itemId: String((x && x.itemId) || ''), qty: x && x.qty === undefined ? null : Number(x.qty) }));
+    } else if (Array.isArray(body.itemIds)) {
+      asked = [...new Set(body.itemIds.map(String))].map((itemId) => ({ itemId, qty: null }));
+    }
+    if (asked.length === 0) throw bad('ITEMS_REQUIRED', 'Choose at least one item to return');
+    const seen = new Set();
+    for (const a of asked) {
+      if (seen.has(a.itemId)) throw bad('DUPLICATE_ITEM', 'List each item once');
+      seen.add(a.itemId);
+    }
     const reason = String(body.reason || '').trim().slice(0, 500);
     if (reason.length < 5) throw bad('REASON_REQUIRED', 'Please explain why you are returning this (at least 5 letters)');
     const images = (Array.isArray(body.images) ? body.images : []).map(String).map((u) => u.trim()).filter(Boolean);
     if (images.length > 3 || images.some((u) => !/^https?:\/\/\S{3,500}$/.test(u))) throw bad('INVALID_IMAGES', 'Add up to 3 image links starting with http:// or https://');
-    const items = findItems(o, ids);
-    if (items.some((i) => !i)) throw bad('INVALID_ITEM', 'One of these items is not in this order');
+    const lines = asked.map((a) => {
+      const item = o.items.find((i) => i.id === a.itemId);
+      if (!item) throw bad('INVALID_ITEM', 'One of these items is not in this order');
+      const left = item.qty - (item.returnedQty || 0);
+      const qty = a.qty === null ? left : a.qty;
+      if (!Number.isInteger(qty) || qty < 1) throw bad('INVALID_QUANTITY', 'Choose how many you are sending back');
+      if (qty > left) throw bad('TOO_MANY', `Only ${left} of ${item.name} can be returned`);
+      return { item, qty };
+    });
     const windowMs = store.settings.returnWindowDays * 86400000;
-    for (const i of items) {
-      if (i.status !== 'delivered') throw conflict('NOT_DELIVERED', `${i.name} can be returned only after it is delivered`);
-      if (i.returnId) throw conflict('ALREADY_REQUESTED', `A return was already requested for ${i.name}`);
-      const since = new Date(i.deliveredAt || o.updatedAt).getTime();
-      if (now().getTime() - since > windowMs) throw conflict('WINDOW_CLOSED', `The ${store.settings.returnWindowDays}-day return window for ${i.name} has passed`);
+    for (const { item } of lines) {
+      if (item.status !== 'delivered') throw conflict('NOT_DELIVERED', `${item.name} can be returned only after it is delivered`);
+      if (item.returnId) throw conflict('ALREADY_REQUESTED', `A return was already requested for ${item.name}`);
+      if (item.qty - (item.returnedQty || 0) < 1) throw conflict('ALREADY_RETURNED', `${item.name} has already been returned`);
+      const since = new Date(item.deliveredAt || o.updatedAt).getTime();
+      if (now().getTime() - since > windowMs) throw conflict('WINDOW_CLOSED', `The ${store.settings.returnWindowDays}-day return window for ${item.name} has passed`);
     }
     const t = now().toISOString();
     const ret = { id: uid(), number: retNumber(), orderId: o.id, orderNumber: o.number, customerId: o.customerId,
-      sellerIds: [...new Set(items.map((i) => i.sellerId))],
-      items: items.map((i) => ({ itemId: i.id, productId: i.productId, variantId: i.variantId, name: i.name, qty: i.qty, price: i.price })),
-      amount: round2(items.reduce((x, i) => x + i.price * i.qty, 0)), reason, images, status: 'requested', sellerNote: '', adminNote: '',
+      sellerIds: [...new Set(lines.map((l) => l.item.sellerId))],
+      items: lines.map(({ item, qty }) => ({ itemId: item.id, productId: item.productId, variantId: item.variantId, name: item.name, qty, price: item.price })),
+      amount: round2(lines.reduce((x, l) => x + l.item.price * l.qty, 0)), reason, images, status: 'requested', sellerNote: '', adminNote: '',
       createdAt: t, updatedAt: t, history: [{ at: t, status: 'requested', note: 'Customer asked to return' }] };
-    for (const i of items) i.returnId = ret.id;
+    for (const { item } of lines) item.returnId = ret.id;
     store.returns.set(ret.id, ret);
     return ret;
   }
@@ -307,7 +326,13 @@ function createOrderService({ store, products, now = () => new Date() }) {
     if (r.status !== 'approved') throw conflict('NOT_APPROVED', 'Return is not approved');
     const o = store.orders.get(r.orderId);
     await products.release(r.items.map((i) => ({ productId: i.productId, variantId: i.variantId, qty: i.qty })));
-    for (const i of findItems(o, r.items.map((x) => x.itemId))) if (i) i.status = 'returned';
+    for (const ri of r.items) {
+      const it = o.items.find((x) => x.id === ri.itemId);
+      if (!it) continue;
+      it.returnedQty = (it.returnedQty || 0) + ri.qty;
+      it.returnId = null;
+      if (it.returnedQty >= it.qty) it.status = 'returned';
+    }
     r.refundId = refundId || null;
     stamp(r, 'refunded', `Refunded ${r.amount}`);
     await markRefunded(o.id, refundId, Number.isFinite(amount) ? amount : r.amount);
