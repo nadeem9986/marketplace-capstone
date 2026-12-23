@@ -42,11 +42,11 @@ Updated at the end of every phase.
 | 7.3 | Customer analytics | 8 | analytics tests | done (sign-ups per day, most active customers) |
 | 7.4 | Product analytics, low-stock alerts | 8 | analytics tests, web test | done (best sellers, low-stock list, category performance) |
 | 7.5 | Order analytics | 8 | analytics tests | done (status counts, average order value, delivered rate) |
-| 7.6 | Revenue dashboard with charts | 8 | web test; not seen in a real browser | done (bar charts built from plain page elements) |
+| 7.6 | Revenue dashboard with charts | 8 | web test, and Chrome on 2026-12-24: the admin dashboard drew five bar charts from plain page elements (revenue for 14 days, orders by status, best sellers, category performance, sign-ups), each bar labelled with its value; a quiet day draws a 0% bar, which is the honest answer. Screenshot `audit-shots/admin-dashboard-*.png` | done |
 | 8.1 | Admin: view, activate, deactivate users | 2, 8 | user tests, web test | done (Admin, Users tab) |
 | 8.2 | Seller approval | 2, 8 | user tests, web test, smoke | done (Admin, approve button) |
-| 8.3 | Product moderation | 3, 8 | product tests; web screen not click-tested | done (Admin, Catalogue tab, remove listing) |
-| 8.4 | Category management | 3, 8 | categories tests; web screen not click-tested | done (Admin, Catalogue tab, add/delete) |
+| 8.3 | Product moderation | 3, 8 | product tests, and Chrome on 2026-12-24: Remove on a listing in the admin Catalogue tab (after its confirm) took the product out of the list, its own page then 404s and it is gone from search | done |
+| 8.4 | Category management | 3, 8 | categories tests, and Chrome on 2026-12-24: a category typed into the admin form appeared in the list, and Delete removed it | done |
 | 8.5 | Platform settings: tax, shipping, commission | 8 | order tests, web test, smoke-analytics | done (Admin, Platform settings) |
 | 8.6 | Dispute resolution | 8, 9 | support disputes tests, smoke-returns, web tests | done |
 | T.1 | Five microservices | 2 to 8 | user, product, order, payment, support-and-analytics, each in its own folder with its own tests, behind a gateway | done |
