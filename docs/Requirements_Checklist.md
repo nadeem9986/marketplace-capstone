@@ -22,7 +22,7 @@ Updated at the end of every phase.
 | 3.4 | Inventory tracking / stock updates | 3, 5 | Stock tests, order tests, smoke-order (stock drops on order, returns on cancel); checked in Chrome: a product sold to zero leaves an "in stock only" search and its own page says out of stock | done |
 | 3.5 | Order summary with tax and shipping | 5, 8 | cart and settings tests | done (admin screen in Phase 8) |
 | 4.1 | Place order with many items | 5 | order tests, smoke-order | done |
-| 4.2 | Status: Pending, Confirmed, Shipped, Delivered, Cancelled | 5 | lifecycle tests | done (live push updates: Phase 7) |
+| 4.2 | Status: Pending, Confirmed, Shipped, Delivered, Cancelled | 5 | Lifecycle tests, plus a Chrome run: the seller's buttons move the order to Shipped then Delivered and an open customer page follows each change with no reload | done (live push updates: Phase 7) |
 | 4.3 | Order history | 5 | order tests, web orders page | done |
 | 4.4 | Seller order dashboard | 5 | lifecycle tests, web seller test | done |
 | 4.5 | Cancellation and returns in a time window | 5, 9 | cancel tests, order returns tests (window), smoke-returns | done |
@@ -34,7 +34,7 @@ Updated at the end of every phase.
 | 5.6 | Webhooks | 6 | Payment tests (signature check, repeat-safe) | done |
 | 6.1 | Live chat over WebSocket | 7 | Done (own small WebSocket server, through the gateway) | Support chat tests, gateway test, smoke-support |
 | 6.2 | Customer starts chat | 7 | Done (also from an order page) | Support tests, web test |
-| 6.3 | Support agent dashboard, many chats | 7 | Done (live alert for new chats) | Web test, smoke-support |
+| 6.3 | Support agent dashboard, many chats | 7 | Done (live alert for new chats). Chrome run: a reply sent from the dashboard appears on the customer's open chat page without a reload | Web test, smoke-support, live check |
 | 6.4 | Chat history | 7, 10 | Ticket tests; saved in MongoDB when MONGO_URL is set (run on Linux) | done |
 | 6.5 | Tickets | 7 | Done (open, in progress, resolved, reopen) | Ticket tests |
 | 7.1 | Sales and revenue reports | 8 | Done (revenue by day, average order, commission) | analytics tests, smoke-analytics, Python report tests |
