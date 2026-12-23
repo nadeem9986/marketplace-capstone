@@ -12,6 +12,13 @@ npm run dev
 Second window: `npm run web`, then open http://localhost:5173.
 Demo logins (password `Demo@12345`): customer@demo.local, seller@demo.local, admin@demo.local, support@demo.local.
 
+## Quick start (Docker)
+```
+copy .env.example .env      # then edit JWT_SECRET and INTERNAL_KEY
+docker compose up --build
+```
+Open http://localhost:5173 for the app; the API is on http://localhost:8080. The web app is served by nginx, which forwards `/api` to the gateway. The demo accounts and catalogue are seeded on first start, so the logins above work here too. No Docker image has been built in the environment this project was developed in, so treat this path as written-and-checked rather than proven.
+
 ## Read next
 - docs/Requirements_Checklist.md : every requirement of the brief, its proof, and its honest status
 - docs/Demo_Scenarios.md : click-by-click demo
