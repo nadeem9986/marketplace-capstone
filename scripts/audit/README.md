@@ -27,7 +27,10 @@ node scripts/audit/flow.js seller       # the seller's own orders and their stat
 node scripts/audit/flow.js admin        # admin users, approvals and settings
 node scripts/audit/flow.js all          # all three
 node scripts/audit/partial-return.js    # two units ordered, one sent back, the other still returnable
+node scripts/audit/live-updates.js      # an open order page follows a seller's status change, no reload
 ```
+
+`flow.js live` is the combined variant of the live check: it needs `AUDIT_ORDER_URL` (a paid order page of the demo customer) and it opens three Chrome pages at once, which has crashed headless Chrome on a small machine. `live-updates.js` does the same job on its own and is the one to use.
 
 `flow.js` writes screenshots to `scripts/audit/shots/` (`AUDIT_OUT` changes that). Every script exits non-zero if a step fails, so it is safe in a shell `&&` chain.
 
