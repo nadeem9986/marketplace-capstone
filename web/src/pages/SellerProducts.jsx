@@ -34,6 +34,8 @@ export default function SellerProducts() {
       price: Number(f.get('price')),
       categoryId: f.get('categoryId'),
     };
+    const links = String(f.get('images') || '').split(/\s+/).filter(Boolean);
+    if (links.length) body.images = links.slice(0, 8);
     if (size || color) body.variants = [{ size, color, stock: Number(f.get('variantStock') || 0) }];
     else body.stock = Number(f.get('stock') || 0);
     try {
@@ -49,6 +51,8 @@ export default function SellerProducts() {
     setError(null); setNotice('');
     const f = new FormData(e.target);
     const body = { name: f.get('name'), price: Number(f.get('price')) };
+    const links = String(f.get('images') || '').split(/\s+/).filter(Boolean);
+    if (links.length) body.images = links.slice(0, 8);
     if (!p.variants || p.variants.length === 0) body.stock = Number(f.get('stock'));
     try {
       await api(`/products/${p.id}`, { method: 'PUT', body });
@@ -80,6 +84,7 @@ export default function SellerProducts() {
         <h2>Add a product</h2>
         <label>Name <input name="name" required minLength="2" maxLength="120" /></label>
         <label>Description <textarea name="description" rows="2" maxLength="5000" /></label>
+        <label>Image links <textarea name="images" rows="2" placeholder="https://... one per line" /></label>
         <label>Price <input name="price" type="number" min="1" step="1" required /></label>
         <label>Category
           <select name="categoryId" required defaultValue="">
@@ -104,6 +109,7 @@ export default function SellerProducts() {
               <form onSubmit={(e) => save(e, p)} className="stack narrow">
                 <label>Name <input name="name" defaultValue={p.name} required minLength="2" /></label>
                 <label>Price <input name="price" type="number" min="1" defaultValue={p.price} required /></label>
+                <label>Image links <textarea name="images" rows="2" defaultValue={(p.images || []).join('\n')} placeholder="https://... one per line" /></label>
                 {(!p.variants || p.variants.length === 0) && <label>Stock <input name="stock" type="number" min="0" defaultValue={p.stock} /></label>}
                 <div><button>Save</button> <button type="button" className="link" onClick={() => setEditing(null)}>Cancel</button></div>
               </form>
