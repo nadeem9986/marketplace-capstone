@@ -41,18 +41,29 @@ describe('returns', () => {
     fireEvent.change(screen.getByLabelText(/Photo links/), { target: { value: 'https://x.test/a.jpg https://x.test/b.jpg' } });
     fireEvent.click(screen.getByRole('button', { name: 'Request return' }));
     await waitFor(() => screen.getByText(/Return requested/));
-    expect(posted).toEqual({ itemIds: ['i1'], reason: 'Arrived damaged', images: ['https://x.test/a.jpg', 'https://x.test/b.jpg'] });
+    expect(posted).toEqual({ items: [{ itemId: 'i1', qty: 1 }], reason: 'Arrived damaged', images: ['https://x.test/a.jpg', 'https://x.test/b.jpg'] });
   });
 
-  it('tells the buyer that a multi-unit line is returned in full', async () => {
+  it('lets the buyer choose how many of a multi-unit line to send back', async () => {
     const multi = { ...order, items: [{ id: 'i1', name: 'Pan', qty: 2, price: 300, status: 'delivered' }], refundStatus: null, refundedAmount: 0 };
+    let posted;
     backend({
       'GET /api/users/me': () => [200, { user: customer }],
       'GET /api/orders/o1': () => [200, { order: multi }],
+      'POST /api/orders/o1/returns': (u, o) => { posted = JSON.parse(o.body); return [201, { return: ret() }]; },
     });
     open('/orders/o1');
     await waitFor(() => screen.getByText('Return items'));
-    expect(screen.getByText(/returning this line sends back all 2 and refunds ₹600\.00/)).toBeTruthy();
+    fireEvent.click(screen.getByLabelText(/Pan/));
+    const howMany = screen.getByLabelText('How many Pan');
+    expect(howMany.value).toBe('2');
+    expect(screen.getByText(/Refund ₹600\.00/)).toBeTruthy();
+    fireEvent.change(howMany, { target: { value: '1' } });
+    expect(screen.getByText(/Refund ₹300\.00/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Why are you returning/), { target: { value: 'One of the two was damaged' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Request return' }));
+    await waitFor(() => screen.getByText(/Return requested/));
+    expect(posted.items).toEqual([{ itemId: 'i1', qty: 1 }]);
   });
 
   it('shows the server error when a return is refused', async () => {
