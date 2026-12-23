@@ -66,7 +66,7 @@ export default function Cart() {
                 <div className="qty">
                   <button aria-label={`Fewer ${i.name}`} disabled={i.qty <= 1} onClick={() => change(i, i.qty - 1)}>−</button>
                   <span>{i.qty}</span>
-                  <button aria-label={`More ${i.name}`} disabled={i.qty >= 20} onClick={() => change(i, i.qty + 1)}>+</button>
+                  <button aria-label={`More ${i.name}`} disabled={i.qty >= 20 || (typeof i.available === 'number' && i.qty >= i.available)} onClick={() => change(i, i.qty + 1)}>+</button>
                   <button className="link" onClick={() => remove(i)}>Remove</button>
                 </div>
               </li>
