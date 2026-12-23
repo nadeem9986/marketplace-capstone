@@ -25,7 +25,7 @@ Updated at the end of every phase.
 | 4.2 | Status: Pending, Confirmed, Shipped, Delivered, Cancelled | 5 | Lifecycle tests, plus a Chrome run: the seller's buttons move the order to Shipped then Delivered and an open customer page follows each change with no reload | done (live push updates: Phase 7) |
 | 4.3 | Order history | 5 | order tests, web orders page | done |
 | 4.4 | Seller order dashboard | 5 | lifecycle tests, web seller test | done |
-| 4.5 | Cancellation and returns in a time window | 5, 9 | cancel tests, order returns tests (window), smoke-returns | done |
+| 4.5 | Cancellation and returns in a time window | 5, 9 | Cancel tests, order returns tests (window), smoke-returns, and a Chrome run through request → seller approve → admin approve → refund → customer sees Refunded. A return is per line and refunds price × quantity, without the tax share; there is no per-unit partial return yet | done (per-unit partial return missing) |
 | 5.1 | Razorpay (test mode) | 6 | Payment unit tests, smoke-payment (practice mode); real Razorpay test keys not yet run | built, real keys untested |
 | 5.2 | Cards, UPI, net banking, wallets | 6 | Razorpay checkout offers them (needs test keys to see) | untested (needs keys) |
 | 5.3 | Payment status success/pending/failed | 6 | Payment tests | done |
