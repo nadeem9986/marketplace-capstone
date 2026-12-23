@@ -1,0 +1,23 @@
+name: tests
+
+# Runs the same `npm test` a person runs locally: every service, the gateway, the scripts,
+# the mobile logic and the web app. No database, no Docker and no browser needed.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install the service dependencies
+        run: npm run install:services
+      - name: Install the web dependencies
+        run: npm run install:web
+      - name: Run every test
+        run: npm test
