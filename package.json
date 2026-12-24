@@ -8,6 +8,7 @@
     "install:web": "npm install --prefix web",
     "install:services": "node scripts/install-services.js",
     "web": "npm run dev --prefix web",
-    "audit:browser": "node scripts/audit/flow.js all && node scripts/audit/partial-return.js && node scripts/audit/live-updates.js"
+    "audit:browser": "node scripts/audit/flow.js all && node scripts/audit/partial-return.js && node scripts/audit/live-updates.js",
+    "install:mobile": "npm install --prefix mobile"
   }
 }
