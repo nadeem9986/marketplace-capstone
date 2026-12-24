@@ -6,13 +6,17 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const babel = require('@babel/core');
+// The mobile app's dependencies are optional for `npm test`: without them the app cannot bundle
+// anyway, so these checks skip instead of failing a machine that only installed the services.
+let babel = null;
+try { babel = require('@babel/core'); } catch { babel = null; }
+const noBabel = babel ? false : 'the mobile app dependencies are not installed (npm install --prefix mobile)';
 
 const mobile = path.join(__dirname, '..');
 const files = ['App.js', ...fs.readdirSync(path.join(mobile, 'src')).filter((f) => f.endsWith('.js')).map((f) => path.join('src', f))];
 
 for (const file of files) {
-  test(`${file} compiles with the app's own Babel config`, () => {
+  test(`${file} compiles with the app's own Babel config`, { skip: noBabel }, () => {
     const out = babel.transformFileSync(path.join(mobile, file), { cwd: mobile, filename: path.join(mobile, file) });
     assert.ok(out && out.code && out.code.length > 0, `${file} produced no code`);
     // JSX must be gone after the transform; if it survived, the preset did not run.
