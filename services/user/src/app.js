@@ -19,7 +19,13 @@ function readJson(req) {
     req.on('end', () => {
       if (!raw) return resolve({});
       try {
-        resolve(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        // `null`, a bare string, a number or an array are valid JSON but not a request body.
+        // Refusing them here keeps the handlers below from reading a field off null.
+        if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return reject(bad('INVALID_BODY', 'Body must be a JSON object'));
+        }
+        resolve(parsed);
       } catch {
         reject(bad('INVALID_JSON', 'Body must be valid JSON'));
       }
