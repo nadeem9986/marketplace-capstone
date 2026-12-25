@@ -58,7 +58,14 @@ function createApp({ paymentService, razorpay, jwtSecret, serviceName = 'payment
       let raw = ''; let body = {};
       if (req.method === 'POST') {
         raw = await readRaw(req);
-        if (raw && url.pathname !== '/webhook') { try { body = JSON.parse(raw); } catch { throw bad('INVALID_JSON', 'Body must be valid JSON'); } }
+        if (raw && url.pathname !== '/webhook') {
+          try {
+            body = JSON.parse(raw);
+            // The webhook keeps the raw text because it verifies a signature over it; everything
+            // else must be a JSON object, so a `null` body cannot reach a handler and crash it.
+            if (body === null || typeof body !== 'object' || Array.isArray(body)) throw bad('INVALID_BODY', 'Body must be a JSON object');
+          } catch (e) { throw e && e.status ? e : bad('INVALID_JSON', 'Body must be valid JSON'); }
+        }
       }
       [status, payload] = await route[2]({ req, params, body, raw, url });
     } catch (err) {
