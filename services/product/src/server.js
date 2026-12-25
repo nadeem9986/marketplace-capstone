@@ -20,7 +20,10 @@ async function main() {
     store = await require('./mongoStore').createMongoStore(process.env.MONGO_URL, process.env.MONGO_DB || 'product_db');
   } else store = createMemoryStore();
   const productService = createProductService({ store, purchases });
-  if (process.env.SEED_DEMO === 'true' && !isProd) {
+  // Same rule as the user service: the demo catalogue is created only when the flag is set, and a
+  // production environment that sets it gets a warning rather than silence.
+  if (process.env.SEED_DEMO === 'true') {
+    if (isProd) log({ service: 'product-service', level: 'warn', event: 'demo_data_in_production', message: 'SEED_DEMO is on with NODE_ENV=production: demo catalogue is being created' });
     const n = (await store.listCategories()).length ? 0 : await seedDemo(productService); // never seed twice
     log({ service: 'product-service', event: 'demo_catalogue_seeded', products: n });
   }
