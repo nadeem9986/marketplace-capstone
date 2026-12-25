@@ -1,0 +1,47 @@
+name: docker
+
+# Proves the Docker path, which no machine in the development environment could do: every image
+# builds from docker-compose.yml, the whole stack starts, the API answers through the gateway, the
+# web app is served, and a buyer can actually pay. Fails loudly if any of that stops being true.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The compose file is valid
+        run: docker compose config -q
+
+      - name: Every image builds
+        run: docker compose build
+
+      - name: Start the whole stack and wait for it to be healthy
+        run: |
+          cp .env.example .env
+          sed -i 's/^JWT_SECRET=.*/JWT_SECRET=ci-jwt-secret-long-enough-for-tests/' .env
+          sed -i 's/^INTERNAL_KEY=.*/INTERNAL_KEY=ci-internal-key-long-enough-for-tests/' .env
+          docker compose up -d --wait --wait-timeout 300
+
+      - name: The gateway answers
+        run: curl -fsS http://localhost:8080/api/users/health
+
+      - name: The web app is served by nginx
+        run: curl -fsS http://localhost:5173/ | grep -qi 'id="root"'
+
+      - name: A buyer can pay, end to end, through the containers
+        run: node scripts/docker-smoke.js http://localhost:8080/api
+
+      - name: Logs, when something above failed
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+      - name: Stop everything
+        if: always()
+        run: docker compose down -v
