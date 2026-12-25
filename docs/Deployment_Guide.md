@@ -7,7 +7,7 @@
 | Option A, `docker compose up` | **Run on every push** by the `docker` workflow: images build, the stack starts, health passes, and a buyer orders and pays inside the containers |
 | The production web build | **Run here**: `npm run build --prefix web` produces `web/dist` (one 323 KB JS file, 98.8 KB gzipped) |
 | The built app behind a static host with an `/api` rewrite and a deep-link fallback | **Run here** on 2026-12-25: a plain Node static server served `web/dist`, forwarded `/api/*` to the gateway, and fell back to `index.html`; the whole customer journey passed 14/14 through it |
-| Chat staying live behind such a host | **Run here, and it does not**: see the WebSocket note under Option B |
+| Chat staying live behind such a host | **Run here**: the socket cannot connect through a static host, so the page polls every five seconds; a reply appeared without a reload. See the note under Option B |
 | Anything created on Render, Vercel or Atlas | **Not run** |
 
 ## Option A: Docker Compose on one machine (proven)
@@ -94,8 +94,12 @@ The second rule is what makes a deep link like `/orders/<id>` work on a refresh.
 3. Open the web app, sign up, buy something, pay with the practice button (with `ALLOW_MOCK_PAY=true` and no Razorpay keys).
 4. Sign in as the admin address you set in `ADMIN_EMAIL` and open `/admin`.
 
-### The WebSocket note (measured, not guessed)
-The support chat keeps itself up to date over a WebSocket at `/api/support/ws`. A static host like Vercel or Netlify does not carry a WebSocket upgrade through a rewrite. That was tested here on 2026-12-25 against the built app behind a static host: a support reply did **not** appear while the page sat open, and did appear after a reload. So on Vercel the chat works but is not live; if you want it live, host the web app somewhere that proxies upgrades (a small server, or Render) instead of a static host. Orders are not affected: they use server-sent events from the order service, which the same static host passed through without trouble.
+### Live chat on a static host (measured, not guessed)
+The support chat prefers a WebSocket at `/api/support/ws`, and a static host like Vercel or Netlify does not carry a WebSocket upgrade through a rewrite. That was tested here on 2026-12-25 and the chat froze: a support reply did not appear until the page was reloaded.
+
+The app now handles that itself. If the socket does not open within a moment, or it drops, the ticket page asks for the conversation every five seconds while it is open, and stops as soon as the socket is back. Measured the same day, through a plain static server that refuses the upgrade: a support reply appeared without a reload, within about five seconds. On a host that does proxy the upgrade (the dev server, Docker Compose, Render) it is instant as before.
+
+So on Vercel the chat works, just a few seconds behind. Orders are not affected at all: they use server-sent events from the order service, which passed through the same static host.
 
 ## The Android app
 The `android` workflow builds a release APK and publishes it, so there is always a current one at:
