@@ -27,6 +27,25 @@ test('register validation: bad email, short password, short name, bad role', asy
   close();
 });
 
+test('a body that is JSON but not an object is refused, not crashed', async () => {
+  const { call, close } = await startApp();
+  for (const raw of ['null', '"just a string"', '42', '[]']) {
+    const r = await call('POST', '/register', { raw });
+    assert.strictEqual(r.status, 400, `${raw} should be a 400`);
+    assert.strictEqual(r.body.error.code, 'INVALID_BODY', `${raw} should say INVALID_BODY`);
+  }
+  close();
+});
+
+test('register validation: a name longer than 80 characters is refused', async () => {
+  const { call, close } = await startApp();
+  assert.strictEqual((await call('POST', '/register', { body: { ...good, name: 'n'.repeat(81) } })).body.error.code, 'INVALID_NAME');
+  assert.strictEqual((await call('POST', '/register', { body: { ...good, name: 'n'.repeat(5000) } })).body.error.code, 'INVALID_NAME');
+  const ok = await call('POST', '/register', { body: { ...good, name: 'n'.repeat(80), email: 'eighty@example.com' } });
+  assert.strictEqual(ok.status, 201);
+  close();
+});
+
 test('duplicate email (any letter case) gives 409', async () => {
   const { call, close } = await startApp();
   await call('POST', '/register', { body: good });
