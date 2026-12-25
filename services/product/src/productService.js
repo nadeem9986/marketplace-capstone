@@ -296,14 +296,39 @@ function createProductService({ store, purchases = null }) {
   const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
   const MAX_IMAGE_BYTES = 1_500_000;
 
+  // The first bytes of a real image. A content-type header is only what the browser claimed;
+  // these are what the file is, and they are what decides whether we keep it.
+  const IMAGE_SIGNATURES = [
+    { type: 'image/png', test: (b) => b.length >= 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47 },
+    { type: 'image/jpeg', test: (b) => b.length >= 4 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+    { type: 'image/webp', test: (b) => b.length >= 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP' },
+  ];
+
   async function uploadImage({ filename, contentType, base64 } = {}) {
-    const type = String(contentType || '').toLowerCase().split(';')[0].trim();
+    let type = String(contentType || '').toLowerCase().split(';')[0].trim();
     if (!IMAGE_TYPES.includes(type)) throw bad('INVALID_IMAGE_TYPE', 'the image must be a PNG, JPEG or WebP');
-    const data = String(base64 || '').replace(/^data:[^;]+;base64,/, '');
+    if (typeof base64 !== 'string') throw bad('INVALID_IMAGE', 'base64 is required, as a string');
+    let data = base64.trim();
+    // A browser's FileReader hands back a data URL; take the type from it when it says one,
+    // and keep only the payload so the prefix never ends up inside the stored image.
+    const dataUrl = /^data:([^;,]+)?(;[^,]*)?,/.exec(data);
+    if (dataUrl) {
+      const declared = String(dataUrl[1] || '').toLowerCase().trim();
+      if (declared && IMAGE_TYPES.includes(declared)) type = declared;
+      data = data.slice(dataUrl[0].length);
+    }
+    if (dataUrl && /;base64/i.test(dataUrl[2] || '') === false) throw bad('INVALID_IMAGE', 'the data URL must be base64 encoded');
     if (!data) throw bad('INVALID_IMAGE', 'base64 is required');
-    const bytes = Buffer.from(data, 'base64');
+    const clean = data.replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9+/]+={0,2}$/.test(clean) || clean.length % 4 !== 0) {
+      throw bad('INVALID_IMAGE', 'base64 is not valid base64');
+    }
+    const bytes = Buffer.from(clean, 'base64');
     if (!bytes.length) throw bad('INVALID_IMAGE', 'the image is empty');
     if (bytes.length > MAX_IMAGE_BYTES) throw bad('IMAGE_TOO_LARGE', `the image must be ${MAX_IMAGE_BYTES} bytes or less`);
+    const signature = IMAGE_SIGNATURES.find((s) => s.test(bytes));
+    if (!signature) throw bad('INVALID_IMAGE_BYTES', 'those bytes are not a PNG, JPEG or WebP image');
+    if (signature.type !== type) throw bad('INVALID_IMAGE_BYTES', `the bytes are ${signature.type}, not ${type}`);
     const saved = await store.saveImage({ contentType: type, bytes, filename: String(filename || '').slice(0, 120) });
     return { id: saved.id, url: `/api/products/images/${saved.id}`, contentType: type, bytes: bytes.length };
   }
