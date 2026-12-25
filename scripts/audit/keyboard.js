@@ -2,7 +2,7 @@
 // The part axe cannot check: can a keyboard get around the page, and is the page's shape
 // readable? Tabs through each page and records where focus goes and whether it is visible,
 // then reads the heading outline and the landmarks.
-const puppeteer = require('/workspace/tools/node_modules/puppeteer-core');
+const { launch } = require('./browser');
 const BASE = process.env.KB_BASE || 'http://127.0.0.1:5173';
 const API = process.env.KB_API || 'http://127.0.0.1:8090/api';
 const PASSWORD = 'Demo@12345';
@@ -53,7 +53,7 @@ function note(page, kind, detail) { problems.push({ page, kind, detail }); }
 
 (async () => {
   const known = await ids();
-  const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const browser = await launch();
   try {
     for (const p of PAGES) {
       const path = p.path.replace(':first', known.first || '').replace(':order', known.order || '');
