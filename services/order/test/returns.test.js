@@ -19,12 +19,14 @@ const ask = (app, o, ids, extra = {}) => app.call('POST', `/${o.id}/returns`, { 
 const pan = (o) => o.items.find((i) => i.productId === 'pan');
 const gold = (o) => o.items.find((i) => i.productId === 'gold');
 
-test('customer requests a return of delivered items; amount is the items value', async () => {
+test('customer requests a return of delivered items; the amount is the items value plus their tax', async () => {
   const app = await startApp();
   const o = await delivered(app);
   const r = await ask(app, o, [pan(o).id], { images: ['https://example.com/a.jpg'] });
   assert.strictEqual(r.status, 201);
-  assert.strictEqual(r.body.return.amount, 600);
+  // 600 of goods plus 18% tax on them: a returned sale reverses its own tax
+  assert.strictEqual(r.body.return.amount, 708);
+  assert.strictEqual(r.body.return.goodsAmount, 600);
   assert.strictEqual(r.body.return.status, 'requested');
   assert.match(r.body.return.number, /^RET-/);
   app.close();
@@ -71,22 +73,24 @@ test('only the seller of the items reviews; admin only after the seller; full ha
   // Payment service reports the refund
   const stockBefore = app.products.db.get('pan').stock;
   const key = { 'x-internal-key': app.KEY };
-  const done = await app.call('POST', `/internal/returns/${r.id}/refunded`, { headers: key, body: { refundId: 'rfnd_1', amount: 600 } });
+  const done = await app.call('POST', `/internal/returns/${r.id}/refunded`, { headers: key, body: { refundId: 'rfnd_1', amount: 708 } });
   assert.strictEqual(done.body.return.status, 'refunded');
   assert.strictEqual(app.products.db.get('pan').stock, stockBefore + 2);
   let order = (await app.call('GET', `/${o.id}`, { token: app.tokens.customer })).body.order;
   assert.strictEqual(pan(order).status, 'returned');
-  assert.strictEqual(order.refundStatus, 'partial');
-  assert.strictEqual(order.refundedAmount, 600);
+  assert.strictEqual(order.refundStatus, 'partial'); // the watch is still with the customer
+  assert.strictEqual(order.refundedAmount, 708);
   assert.strictEqual(order.status, 'delivered'); // the watch is still delivered
   // return the watch too: whole order becomes Returned
   const r2 = (await ask(app, order, [gold(order).id])).body.return;
   await app.call('PUT', `/returns/${r2.id}/seller`, { token: app.tokens.seller, body: { decision: 'approve' } });
   await app.call('PUT', `/returns/${r2.id}/admin`, { token: app.tokens.admin, body: { decision: 'approve' } });
-  await app.call('POST', `/internal/returns/${r2.id}/refunded`, { headers: key, body: { refundId: 'rfnd_2', amount: 5000 } });
+  await app.call('POST', `/internal/returns/${r2.id}/refunded`, { headers: key, body: { refundId: 'rfnd_2', amount: 5900 } });
   order = (await app.call('GET', `/${o.id}`, { token: app.tokens.customer })).body.order;
   assert.strictEqual(order.status, 'returned');
-  assert.strictEqual(order.refundStatus, 'partial'); // shipping and tax were not refunded
+  // every unit is back, so the order reads Refunded even though the shipping charge stayed
+  assert.strictEqual(order.refundStatus, 'refunded');
+  assert.strictEqual(order.refundedAmount, 6608);
   app.close();
 });
 
@@ -150,26 +154,26 @@ test('part of a line can go back: only those units are refunded and restocked', 
   const o = await delivered(app); // 2 x pan at 300
   const first = await askUnits(app, o, pan(o).id, 1);
   assert.strictEqual(first.status, 201);
-  assert.strictEqual(first.body.return.amount, 300);
+  assert.strictEqual(first.body.return.amount, 354); // 300 of goods plus 18% tax
   assert.strictEqual(first.body.return.items[0].qty, 1);
   const stockBefore = app.products.db.get('pan').stock;
-  const done = await drive(app, first.body.return.id, app.tokens.seller2, 300);
+  const done = await drive(app, first.body.return.id, app.tokens.seller2, 354);
   assert.strictEqual(done.status, 200);
   assert.strictEqual(app.products.db.get('pan').stock, stockBefore + 1); // one unit back, not two
   let order = (await app.call('GET', `/${o.id}`, { token: app.tokens.customer })).body.order;
   assert.strictEqual(pan(order).status, 'delivered'); // the line is not finished
   assert.strictEqual(pan(order).returnedQty, 1);
-  assert.strictEqual(order.refundedAmount, 300);
+  assert.strictEqual(order.refundedAmount, 354);
 
   // the remaining unit can still be sent back, and then the line is returned
   const second = await askUnits(app, order, pan(order).id, 1);
   assert.strictEqual(second.status, 201);
-  assert.strictEqual(second.body.return.amount, 300);
-  await drive(app, second.body.return.id, app.tokens.seller2, 300);
+  assert.strictEqual(second.body.return.amount, 354);
+  await drive(app, second.body.return.id, app.tokens.seller2, 354);
   order = (await app.call('GET', `/${o.id}`, { token: app.tokens.customer })).body.order;
   assert.strictEqual(pan(order).status, 'returned');
   assert.strictEqual(pan(order).returnedQty, 2);
-  assert.strictEqual(order.refundedAmount, 600);
+  assert.strictEqual(order.refundedAmount, 708);
   app.close();
 });
 
@@ -198,6 +202,6 @@ test('a rejected partial return leaves the units available again', async () => {
   await app.call('PUT', `/returns/${r.id}/admin`, { token: app.tokens.admin, body: { decision: 'reject', note: 'Agreed' } });
   const again = await askUnits(app, o, pan(o).id, 2);
   assert.strictEqual(again.status, 201);
-  assert.strictEqual(again.body.return.amount, 600);
+  assert.strictEqual(again.body.return.amount, 708);
   app.close();
 });
