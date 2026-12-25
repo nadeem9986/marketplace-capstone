@@ -48,7 +48,7 @@ jobs:
         run: |
           chmod +x gradlew
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon 2>&1 | tee gradle.log
+          ./gradlew assembleRelease --no-daemon -Pandroid.kotlinVersion=1.9.25 -PkotlinVersion=1.9.25 2>&1 | tee gradle.log
 
       # A Gradle failure buries the useful line in a stack trace; pull it out.
       - name: Show the first compiler errors
