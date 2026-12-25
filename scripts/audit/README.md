@@ -101,3 +101,9 @@ Measure the production build, not the dev server: `npm run build`, then `npx vit
 It is the check that keeps the demo document honest. On its first run three steps no longer matched the buttons on screen: the seller's buttons are **Mark shipped** / **Mark delivered**, the return form's action is **Request return**, and a dispute is closed with **Mark resolved**, which asks for the note. The document was corrected to match the app rather than the other way round.
 
 Each user gets its own browser context: with one shared profile, logging in as the seller silently logs the customer out, which cost an hour of confusing failures.
+
+## settings-e2e.js: do the admin's settings actually change anything?
+
+`scripts/audit/settings-e2e.js` (`npm run audit:settings`) needs no browser. It changes the platform settings as the admin, then checks the money and the rules moved with them: raise the tax and an open cart's tax follows, put the free-shipping threshold out of reach and the flat charge comes back, place the order and its total matches what the cart promised, shut the return window to zero days and a delivered order's return is refused with `WINDOW_CLOSED`. It puts every setting back where it found it, asserts they are back, and checks a customer cannot change them.
+
+Settings that do not reach the thing they govern are worse than missing settings, because the admin screen makes them look live.
