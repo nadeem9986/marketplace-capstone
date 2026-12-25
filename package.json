@@ -17,6 +17,7 @@
     "audit:perf": "node scripts/audit/perf.js",
     "audit:demo": "node scripts/audit/demo-script.js",
     "audit:settings": "node scripts/audit/settings-e2e.js",
-    "audit:analytics": "node scripts/audit/analytics-e2e.js"
+    "audit:analytics": "node scripts/audit/analytics-e2e.js",
+    "audit:wishlist": "node scripts/audit/wishlist.js"
   }
 }
