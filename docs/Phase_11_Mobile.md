@@ -24,6 +24,11 @@ npx expo start
 
 Log in with `customer@demo.local` / `Demo@12345`.
 
+## Or install the built APK (no Expo, no PC)
+The `android` workflow builds a release APK on every change under `mobile/` and publishes it:
+`https://github.com/nadeem9986/marketplace-capstone/releases/download/android-latest/marketplace.apk`
+Download it on the phone and open it (allow install from this source when Android asks). It is signed for sideloading, not with a Play Store key. It still needs the API address from step 3 compiled in, so build your own with `EXPO_PUBLIC_API_BASE=http://<your-pc>:8080` if the default does not match your network.
+
 ## Test (no phone needed)
 ```
 cd mobile
@@ -32,7 +37,7 @@ npm test
 Or `npm test` in the project root, which now includes the mobile tests. They cover the API client (token, errors, routes, bodies) and the pure logic (money, cart, return rules, validation, chat address).
 
 ## Limits (be aware)
-- **The screens have NOT been run on a phone or emulator.** The files compile (syntax-checked) and the logic has tests, but nobody has tapped through the app yet. Expect small layout or version problems on the first run.
+- **The screens have NOT been run on a phone or emulator.** The app compiles under its own Babel config, its imports all resolve, it builds into a real APK in CI, and the logic has tests, but nobody has tapped through it yet. Expect small layout or version problems on the first run, and tell me what breaks.
 - **Payment is practice mode only** on mobile. Real Razorpay checkout needs a native SDK that Expo Go does not include. Use the web app for the Razorpay test checkout.
 - Photos for returns are not added from the phone (the web form takes links). Reasons and items work.
 - No push notifications.
