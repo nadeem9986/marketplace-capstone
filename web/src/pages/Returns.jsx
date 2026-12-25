@@ -40,6 +40,10 @@ export function ReturnForm({ order, onDone }) {
     const wanted = Number(howMany[i.id] === undefined ? left(i) : howMany[i.id]);
     return Number.isInteger(wanted) && wanted >= 1 && wanted <= left(i) ? wanted : left(i);
   };
+  // The server refunds the goods and the tax that was charged on them, so the figure shown here
+  // has to include that tax or the page promises less than the customer will get.
+  const taxRate = order.subtotal > 0 ? order.tax / order.subtotal : 0;
+  const refundFor = (item, qty) => item.price * qty * (1 + taxRate);
   async function submit(e) {
     e.preventDefault(); setError(null); setNotice('');
     const items = eligible.filter((i) => picked[i.id]).map((i) => ({ itemId: i.id, qty: qtyOf(i) }));
@@ -62,7 +66,7 @@ export function ReturnForm({ order, onDone }) {
           {picked[i.id] && left(i) > 1 && (
             <label>How many <input type="number" min="1" max={left(i)} value={howMany[i.id] === undefined ? left(i) : howMany[i.id]} onChange={(e) => setHowMany({ ...howMany, [i.id]: e.target.value })} aria-label={`How many ${i.name}`} /> of {left(i)}</label>
           )}
-          {picked[i.id] && <div className="muted">Refund {money(i.price * qtyOf(i))}</div>}
+          {picked[i.id] && <div className="muted">Refund {money(refundFor(i, qtyOf(i)))} <span>(includes tax)</span></div>}
         </div>
       ))}
       <label>Why are you returning it? <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={3} maxLength={500} required /></label>
