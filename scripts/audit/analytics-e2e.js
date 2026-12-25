@@ -24,7 +24,12 @@ const round2 = (n) => Math.round(n * 100) / 100;
   const cust = (await call('POST', '/users/login', { body: { email, password: PW } })).body.token;
 
   const prods = (await call('GET', '/products?limit=30&inStock=true')).body.products;
-  const plain = prods.find((p) => (!p.variants || !p.variants.length) && p.price < 900) || prods[0];
+  // this script places several orders, so pick an item with room for them: audit runs leave junk
+  // products behind with a stock of one or two, and a sold-out pick fails deep inside the run
+  const plain = prods.find((p) => (!p.variants || !p.variants.length) && p.price < 900 && (p.stock == null || p.stock >= 10))
+    || prods.find((p) => (!p.variants || !p.variants.length) && (p.stock == null || p.stock >= 5))
+    || prods[0];
+  if (!plain) throw new Error('no product to order; the catalogue is empty');
 
   async function buy(qty) {
     await call('POST', '/orders/cart/items', { token: cust, body: { productId: plain.id, qty } });
