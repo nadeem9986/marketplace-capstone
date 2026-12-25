@@ -86,16 +86,20 @@ def write_reports(result, folder):
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "summary.json"), "w", encoding="utf-8") as f:
         json.dump(result["summary"], f, indent=2)
+    # The columns each file has, so a day with no sales still opens as a table with a header
+    # instead of an empty file that looks like the job failed.
+    columns = {
+        "sales_by_day": ["date", "orders", "revenue"],
+        "top_products": ["product", "units", "revenue"],
+        "seller_performance": ["seller", "orders", "units", "revenue", "delivered_percent"],
+    }
     for name in ("sales_by_day", "top_products", "seller_performance"):
         rows = result[name]
         path = os.path.join(folder, name + ".csv")
         with open(path, "w", newline="", encoding="utf-8") as f:
-            if rows:
-                w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
-                w.writeheader()
-                w.writerows(rows)
-            else:
-                f.write("")
+            w = csv.DictWriter(f, fieldnames=columns[name])
+            w.writeheader()
+            w.writerows(rows)
     return folder
 
 

@@ -57,6 +57,17 @@ class ReportTests(unittest.TestCase):
             with open(os.path.join(d, "seller_performance.csv"), newline="") as f:
                 self.assertEqual(len(list(csv.DictReader(f))), 2)
 
+    def test_empty_day_still_writes_a_header(self):
+        # A quiet day should open as a table with column names, not as an empty file that looks
+        # like the job failed.
+        with tempfile.TemporaryDirectory() as d:
+            r.write_reports(r.compute([]), d)
+            for name, columns in (("sales_by_day", "date,orders,revenue"),
+                                  ("top_products", "product,units,revenue"),
+                                  ("seller_performance", "seller,orders,units,revenue,delivered_percent")):
+                with open(os.path.join(d, name + ".csv"), newline="") as f:
+                    self.assertEqual(f.read().strip(), columns)
+
     def test_returns_reduce_revenue(self):
         o = order(id="r", total=900, refundedAmount=300, refundStatus="partial",
                   items=[line(status="returned"), line(productId="p2", price=600, sellerId="s2")])
