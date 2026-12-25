@@ -21,6 +21,7 @@ export default function App() {
   const { user, logout } = useAuth();
   return (
     <>
+      <a className="skip-link" href="#main">Skip to content</a>
       <header className="bar">
         <Link to="/" className="brand">Marketplace</Link>
         <nav>
@@ -43,7 +44,7 @@ export default function App() {
           )}
         </nav>
       </header>
-      <main>
+      <main id="main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/product/:id" element={<ProductPage />} />
