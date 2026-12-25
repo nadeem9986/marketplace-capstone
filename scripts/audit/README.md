@@ -79,3 +79,11 @@ npm run audit:a11y
 It prints the rules each page breaks, groups them at the end with the pages they hit, and writes the detail to `/tmp/a11y-report.json`. A route that renders "Page not found" is reported as MISSING rather than counted clean, and at phone width it also counts elements wider than the screen. Set `A11Y_STRICT=1` to exit non-zero when any rule is broken.
 
 The first run found two real problems, both now fixed: the quiet grey (`#7b8794`) was 3.66:1 on white and 3.17:1 on the thumbnail grey, under the 4.5:1 AA needs, and links inside sentences were told apart by colour alone. `web/test/contrast.test.js` now holds the colours to AA so a later tidy-up cannot quietly undo it.
+
+## keyboard.js: tab order, focus, headings and landmarks
+
+`scripts/audit/keyboard.js` (`npm run audit:keyboard`) is the part axe cannot check. On six pages (home, a product, the cart, the account page, an order and the admin dashboard) it presses Tab fifteen times and records where focus lands and whether the focused element is visibly outlined, then reads the heading outline (one `h1`, no skipped levels) and the landmarks (`header`, `nav`, `main`), and whether there is a skip link.
+
+It prints the tab stops, the heading levels and the skip link per page, then a list of problems, and exits non-zero with `KB_STRICT=1`. It needs the stack running, like the other audit scripts.
+
+The first run found the home page had no `h1` at all and no page had a skip link, so a keyboard user tabbed through eight nav links on every page before reaching the content. Both are fixed: `<h1>` on the shop page, and a `Skip to content` link that is off screen until it has focus and moves focus to `<main id="main">`. Focus was already visible on every stop, which the script now proves rather than assumes.
