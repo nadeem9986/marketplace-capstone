@@ -194,7 +194,7 @@ async function customerFlow(browser) {
 
   await step('customer: wishlist add', async () => {
     await clickText(page, 'Add to wishlist');
-    await waitText(page, 'Added to your wishlist');
+    await waitText(page, 'Saved to your wishlist');
     await page.goto(`${BASE}/wishlist`, { waitUntil: 'networkidle2' });
     await sleep(800);
     const t = await bodyText(page);
