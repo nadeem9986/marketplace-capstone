@@ -223,7 +223,11 @@ function createOrderService({ store, products, now = () => new Date() }) {
     if (!o) throw notFound('Order not found');
     if (o.paymentStatus !== 'paid') throw conflict('NOT_PAID', 'Order was not paid');
     o.refundedAmount = round2((o.refundedAmount || 0) + (Number.isFinite(amount) ? amount : o.total - (o.refundedAmount || 0)));
-    o.refundStatus = o.refundedAmount >= o.total ? 'refunded' : 'partial'; o.refundId = refundId || null;
+    // "Refunded" is about the goods, not about the shipping: once every unit has come back the
+    // order is refunded even though the shipping charge stays with the shop. Saying "partially
+    // refunded" then reads like a mistake.
+    const everyUnitBack = o.items.length > 0 && o.items.every((i) => i.status === 'returned' || (i.returnedQty || 0) >= i.qty);
+    o.refundStatus = everyUnitBack || o.refundedAmount >= o.total ? 'refunded' : 'partial'; o.refundId = refundId || null;
     return touch(o, 'Refund processed');
   }
   const getInternal = async (id) => { const o = store.orders.get(id); if (!o) throw notFound('Order not found'); return o; };
@@ -277,7 +281,14 @@ function createOrderService({ store, products, now = () => new Date() }) {
     const ret = { id: uid(), number: retNumber(), orderId: o.id, orderNumber: o.number, customerId: o.customerId,
       sellerIds: [...new Set(lines.map((l) => l.item.sellerId))],
       items: lines.map(({ item, qty }) => ({ itemId: item.id, productId: item.productId, variantId: item.variantId, name: item.name, qty, price: item.price })),
-      amount: round2(lines.reduce((x, l) => x + l.item.price * l.qty, 0)), reason, images, status: 'requested', sellerNote: '', adminNote: '',
+      // The tax on those lines comes back with them: a returned sale reverses its own tax, and a
+      // customer who sends goods back should not pay tax on goods they no longer have.
+      amount: (() => {
+        const goods = round2(lines.reduce((x, l) => x + l.item.price * l.qty, 0));
+        return round2(goods + (goods * store.settings.taxPercent) / 100);
+      })(),
+      goodsAmount: round2(lines.reduce((x, l) => x + l.item.price * l.qty, 0)),
+      reason, images, status: 'requested', sellerNote: '', adminNote: '',
       createdAt: t, updatedAt: t, history: [{ at: t, status: 'requested', note: 'Customer asked to return' }] };
     for (const { item } of lines) item.returnId = ret.id;
     store.returns.set(ret.id, ret);
