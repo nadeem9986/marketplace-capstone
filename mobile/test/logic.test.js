@@ -41,3 +41,21 @@ test('live and fetched messages are not shown twice', () => {
   assert.strictEqual(l.mergeMessage(a, { id: '1' }).length, 1);
   assert.strictEqual(l.mergeMessage(a, { id: '2' }).length, 2);
 });
+
+// The Server screen saves an address the phone will use, so a wrong one has to be caught here, with a
+// message that says what to fix, rather than becoming a blank app.
+test('a good server address is accepted and tidied', () => {
+  assert.deepStrictEqual(l.validateApiBase('http://192.168.1.20:8080'), { ok: true, value: 'http://192.168.1.20:8080' });
+  assert.deepStrictEqual(l.validateApiBase('  https://api.example.com/  '), { ok: true, value: 'https://api.example.com' });
+  assert.deepStrictEqual(l.validateApiBase('http://10.0.0.5:3000/gateway'), { ok: true, value: 'http://10.0.0.5:3000/gateway' });
+});
+
+test('a bad server address is refused with a message that says what is wrong', () => {
+  assert.strictEqual(l.validateApiBase('').ok, false);
+  assert.match(l.validateApiBase('').message, /Enter the server address/);
+  assert.match(l.validateApiBase('192.168.1.20:8080').message, /http:\/\/ or https:\/\//);
+  assert.match(l.validateApiBase('ftp://192.168.1.20').message, /http:\/\/ or https:\/\//);
+  assert.match(l.validateApiBase('http://localhost:8080').message, /localhost means the phone itself/);
+  assert.match(l.validateApiBase('http://192.168.1.20:8080/api?x=1').message, /does not look like an address/);
+  assert.match(l.validateApiBase('http://has space:8080').message, /does not look like an address/);
+});
