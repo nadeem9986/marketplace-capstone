@@ -1,9 +1,22 @@
 'use strict';
 // Run axe-core's WCAG 2 A/AA rules over the pages a person actually uses, in real Chrome.
 // Needs the stack running (npm run dev + vite on 5173) and axe-core in /workspace/tools/node_modules.
-const puppeteer = require('/workspace/tools/node_modules/puppeteer-core');
+const { launch } = require('./browser');
 const fs = require('node:fs');
-const AXE = '/workspace/tools/node_modules/axe-core/axe.min.js';
+
+function axePath() {
+  try {
+    return require.resolve('axe-core/axe.min.js');
+  } catch {
+    console.error([
+      'This audit needs axe-core, which is not a dependency of this project.',
+      'Install it somewhere and point NODE_PATH at it, or install it as a dev tool:',
+      '  npm install --no-save axe-core',
+    ].join('\n'));
+    process.exit(2);
+  }
+}
+const AXE = axePath();
 const BASE = process.env.A11Y_BASE || 'http://127.0.0.1:5173';
 const PASSWORD = 'Demo@12345';
 
@@ -69,7 +82,7 @@ async function ids() {
 }
 
 (async () => {
-  const browser = await puppeteer.launch({ executablePath: '/usr/bin/google-chrome', headless: 'new', args: ['--no-sandbox', '--disable-dev-shm-usage'] });
+  const browser = await launch();
   const axeSource = fs.readFileSync(AXE, 'utf8');
   const results = [];
   const byRule = new Map();
