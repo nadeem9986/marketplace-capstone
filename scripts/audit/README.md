@@ -87,3 +87,9 @@ The first run found two real problems, both now fixed: the quiet grey (`#7b8794`
 It prints the tab stops, the heading levels and the skip link per page, then a list of problems, and exits non-zero with `KB_STRICT=1`. It needs the stack running, like the other audit scripts.
 
 The first run found the home page had no `h1` at all and no page had a skip link, so a keyboard user tabbed through eight nav links on every page before reaching the content. Both are fixed: `<h1>` on the shop page, and a `Skip to content` link that is off screen until it has focus and moves focus to `<main id="main">`. Focus was already visible on every stop, which the script now proves rather than assumes.
+
+## perf.js: what each page costs
+
+`scripts/audit/perf.js` (`npm run audit:perf`) loads home, a search, a product, the cart, an order and the admin dashboard in Chrome and records first contentful paint, DOM content loaded, the number of `/api` calls the page makes, the bytes those calls return, the JS heap, and any endpoint the page asks for more than once.
+
+Measure the production build, not the dev server: `npm run build`, then `npx vite preview --port 4173` (the config forwards `/api` for preview too), then `PERF_BASE=http://127.0.0.1:4173 npm run audit:perf`. In development React's StrictMode runs every effect twice on purpose, so every page fetches everything twice and the numbers are about Vite, not the app.
