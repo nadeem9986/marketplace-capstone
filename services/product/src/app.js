@@ -86,7 +86,9 @@ function createApp({ productService, jwtSecret, internalKey, serviceName = 'prod
       if (imagePath) {
         const img = await productService.getImage(imagePath[1]);
         const bytes = Buffer.isBuffer(img.bytes) ? img.bytes : Buffer.from(img.bytes.buffer || img.bytes);
-        res.writeHead(200, { 'content-type': img.contentType, 'content-length': bytes.length, 'cache-control': 'public, max-age=31536000, immutable' });
+        // nosniff: the stored bytes are served as the type we checked them for, and the browser
+        // must not decide for itself that they are HTML.
+        res.writeHead(200, { 'content-type': img.contentType, 'content-length': bytes.length, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' });
         res.end(bytes);
         log({ service: serviceName, requestId, method: req.method, path: req.url, status: 200, ms: Date.now() - started });
         return;
