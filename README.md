@@ -3,18 +3,19 @@
 A multi-vendor online marketplace: customers buy, sellers list products, admins and support staff run the platform.
 Node.js microservices (user, product, order, payment, support and analytics) behind a gateway, a React web app, a React Native mobile app (Expo), MongoDB, Razorpay (test mode), WebSocket chat, and a Python report job.
 
-## Quick start (Windows, no Docker)
+## Quick start (no Docker: Windows, Mac or Linux)
 ```
+npm run install:services
 npm run install:web
 npm test
 npm run dev
 ```
-Second window: `npm run web`, then open http://localhost:5173.
+`install:services` matters: each service has its own `package.json`, so a fresh clone has nothing to start without it. Then in a second window `npm run web` and open http://localhost:5173. The API is on http://localhost:8080/api; `GET /api/users/health` should say ok.
 Demo logins (password `Demo@12345`): customer@demo.local, seller@demo.local, admin@demo.local, support@demo.local.
 
 ## Quick start (Docker)
 ```
-copy .env.example .env      # then edit JWT_SECRET and INTERNAL_KEY
+cp .env.example .env        # Windows: copy .env.example .env ; then edit JWT_SECRET and INTERNAL_KEY
 docker compose up --build
 ```
 Open http://localhost:5173 for the app; the API is on http://localhost:8080. The web app is served by nginx, which forwards `/api` to the gateway. The demo accounts and catalogue are seeded on first start, so the logins above work here too.
@@ -29,7 +30,7 @@ Proven, on a real machine, with the evidence in `docs/Audit_2026-12-23.md`:
 - Every Docker image builds and the whole stack works when started by `docker-compose.yml` (the `docker` workflow, green on main).
 - The production web build works behind a static server with an `/api` rewrite, which is the shape Vercel or Netlify needs.
 - An installable Android APK builds and is published: https://github.com/nadeem9986/marketplace-capstone/releases/download/android-latest/marketplace.apk
-- 223 Node tests, 54 web tests and 7 Python tests, all passing; CI runs them on every push.
+- 223 Node tests, 56 web tests and 7 Python tests, all passing; CI runs them on every push.
 - The API refuses the wrong person, checked rather than assumed: `scripts/audit/authz.js` runs 49 attempts to read or change another customer's, another seller's or another role's data, and every one is refused.
 - Bad input does not crash it: `scripts/audit/input-fuzz.js` sends 98 malformed and hostile requests, and none of them answers 500.
 - It is usable with a keyboard and a screen reader's rules: `scripts/audit/a11y.js` runs axe-core's WCAG 2 A/AA rules over 18 pages and 4 more at phone width with nothing broken, and `scripts/audit/keyboard.js` checks tab order, focus rings, one `h1`, landmarks and the skip link.
