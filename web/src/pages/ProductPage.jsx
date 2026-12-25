@@ -12,6 +12,7 @@ export default function ProductPage() {
   const [related, setRelated] = useState([]);
   const [error, setError] = useState(null);
   const [note, setNote] = useState('');
+  const [saved, setSaved] = useState(false);
   const [variantId, setVariantId] = useState('');
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
@@ -23,10 +24,20 @@ export default function ProductPage() {
     api(`/products/${id}/related`, { auth: false }).then((r) => setRelated(r.products)).catch(() => {});
   }
   useEffect(load, [id]);
+  // Is this already in the wishlist? Without asking, the page offers to save it again and never says it
+  // is saved, which reads as if the first save did nothing. Depends on the user too, because the auth
+  // check finishes after the first render.
+  useEffect(() => {
+    if (user?.role !== 'customer') { setSaved(false); return; }
+    api('/products/wishlist').then((r) => setSaved(r.products.some((p) => p.id === id))).catch(() => setSaved(false));
+  }, [id, user]);
 
   async function wish() {
     setNote('');
-    try { await api(`/products/wishlist/${id}`, { method: 'PUT' }); setNote('Added to your wishlist.'); } catch (e) { setNote(e.message); }
+    try {
+      if (saved) { await api(`/products/wishlist/${id}`, { method: 'DELETE' }); setSaved(false); setNote('Removed from your wishlist.'); }
+      else { await api(`/products/wishlist/${id}`, { method: 'PUT' }); setSaved(true); setNote('Saved to your wishlist.'); }
+    } catch (e) { setNote(e.message); }
   }
   async function addToCart() {
     setNote('');
@@ -61,7 +72,7 @@ export default function ProductPage() {
             </label>
           )}
           <p className={stock > 0 ? 'ok' : 'out'}>{stock > 0 ? `${stock} in stock` : 'Out of stock'}</p>
-          {user?.role === 'customer' && <><button onClick={addToCart} disabled={stock <= 0}>Add to cart</button> <button onClick={wish}>Add to wishlist</button></>}
+          {user?.role === 'customer' && <><button onClick={addToCart} disabled={stock <= 0}>Add to cart</button> <button onClick={wish}>{saved ? 'Remove from wishlist' : 'Add to wishlist'}</button></>}
           {!user && <p className="muted"><Link to="/login">Log in</Link> to save this to your wishlist or write a review.</p>}
           {note && <p role="status">{note}</p>}
         </div>
