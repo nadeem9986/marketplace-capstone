@@ -5,10 +5,10 @@
   "scripts": {
     "dev": "node scripts/dev-all.js",
     "test": "node scripts/test-all.js",
-    "install:web": "npm install --prefix web",
+    "install:web": "npm ci --prefix web",
     "install:services": "node scripts/install-services.js",
     "web": "npm run dev --prefix web",
     "audit:browser": "node scripts/audit/flow.js all && node scripts/audit/partial-return.js && node scripts/audit/live-updates.js",
-    "install:mobile": "npm install --prefix mobile"
+    "install:mobile": "npm ci --prefix mobile"
   }
 }
