@@ -60,3 +60,9 @@ AUTHZ_API=http://127.0.0.1:8090/api node scripts/audit/authz.js   # a stack on a
 It signs up two customers and a second seller, approves the seller as the admin, and has the first customer buy something, pay for it, ship it, take delivery, open a support ticket and ask for a return. Then it tries, as the wrong person, to read and change each of those things; then with no token, a tampered token, an `alg: none` token and a token whose payload claims to be an admin; then from outside at the internal service routes; then a signup that asks for the admin role and an account that tries to promote itself with `PUT /users/me`. Each attempt must be refused. It finishes with the right people doing the same things, which must work, so a lock-out that refuses everyone cannot pass.
 
 It exits non-zero if any attempt is answered with something other than a refusal, and prints the exact status it got against the status it wanted. It leaves its test accounts behind (`*@authz.local`); the in-memory store drops them when the stack stops.
+
+## input-fuzz.js: bad input, looking for a 500
+
+`scripts/audit/input-fuzz.js` (`npm run audit:fuzz`) also needs no browser. It sends 98 malformed or hostile requests: bodies that are not JSON, JSON that is not an object, wrong types in every field, negative and enormous numbers, unicode, 5,000- and 300,000-character strings, path-traversal ids, SQL- and Mongo-shaped filters, unknown routes, wrong methods, an upload whose bytes are HTML, and an upload whose `base64` is not base64.
+
+A 500 is a defect: a client's mistake must come back as a 400 with a code. It prints `CRASH` for any answer of 500 or a dropped connection, lists them at the end, and exits non-zero. Anything else is `ok`, whatever status it is, because the point of the script is crashes, not opinions about which 4xx is right.
