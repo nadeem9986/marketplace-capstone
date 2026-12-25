@@ -21,6 +21,7 @@ test('a seller uploads a PNG and the service serves the same bytes back', async 
     assert.equal(got.status, 200);
     assert.equal(got.headers.get('content-type'), 'image/png');
     assert.match(got.headers.get('cache-control'), /max-age/);
+    assert.equal(got.headers.get('x-content-type-options'), 'nosniff');
     const served = Buffer.from(await got.arrayBuffer());
     assert.deepEqual(served, Buffer.from(PNG, 'base64'));
   } finally { app.close(); }
@@ -32,6 +33,9 @@ test('the upload takes a data URL too, because that is what a browser file reade
     const up = await app.call('POST', '/images', { token: app.tokens.seller, body: { filename: 'x.png', contentType: 'image/png', base64: `data:image/png;base64,${PNG}` } });
     assert.equal(up.status, 201);
     assert.equal(up.body.image.bytes, Buffer.from(PNG, 'base64').length);
+    // the "data:image/png;base64," prefix must not end up inside the stored image
+    const served = Buffer.from(await (await fetch(app.base + up.body.image.url.replace('/api/products', ''))).arrayBuffer());
+    assert.deepEqual(served, Buffer.from(PNG, 'base64'));
   } finally { app.close(); }
 });
 
@@ -54,6 +58,38 @@ test('a file that is not an image is refused', async () => {
     const empty = await app.call('POST', '/images', { token: app.tokens.seller, body: { contentType: 'image/png' } });
     assert.equal(empty.status, 400);
     assert.equal(empty.body.error.code, 'INVALID_IMAGE');
+  } finally { app.close(); }
+});
+
+test('base64 that is not base64 is refused, and so is base64 that is not a string', async () => {
+  const app = await startApp();
+  try {
+    // 'AAAA AAAA' is deliberately not here: the spaces are stripped, the rest is valid base64,
+    // and it is refused one step later for not being image bytes.
+    for (const base64 of ['not-base64-at-all!!', 'abc', '', 'AB$%^', { $ne: null }, 42, null]) {
+      const r = await app.call('POST', '/images', { token: app.tokens.seller, body: { filename: 'x.png', contentType: 'image/png', base64 } });
+      assert.equal(r.status, 400, `${JSON.stringify(base64)} should be refused`);
+      assert.equal(r.body.error.code, 'INVALID_IMAGE', `${JSON.stringify(base64)} should say INVALID_IMAGE`);
+    }
+  } finally { app.close(); }
+});
+
+test('bytes that are not the type they claim to be are refused', async () => {
+  const app = await startApp();
+  try {
+    // an HTML page wearing a PNG's content type
+    const html = Buffer.from('<html><body><script>alert(1)</script></body></html>').toString('base64');
+    const asPng = await app.call('POST', '/images', { token: app.tokens.seller, body: { filename: 'x.png', contentType: 'image/png', base64: html } });
+    assert.equal(asPng.status, 400);
+    assert.equal(asPng.body.error.code, 'INVALID_IMAGE_BYTES');
+    // a real PNG that says it is a JPEG
+    const asJpeg = await app.call('POST', '/images', { token: app.tokens.seller, body: { filename: 'x.jpg', contentType: 'image/jpeg', base64: PNG } });
+    assert.equal(asJpeg.status, 400);
+    assert.equal(asJpeg.body.error.code, 'INVALID_IMAGE_BYTES');
+    // and a data URL that claims one type while carrying another
+    const mismatched = await app.call('POST', '/images', { token: app.tokens.seller, body: { filename: 'x.jpg', contentType: 'image/png', base64: `data:image/jpeg;base64,${PNG}` } });
+    assert.equal(mismatched.status, 400);
+    assert.equal(mismatched.body.error.code, 'INVALID_IMAGE_BYTES');
   } finally { app.close(); }
 });
 
