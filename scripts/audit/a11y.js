@@ -1,6 +1,7 @@
 'use strict';
 // Run axe-core's WCAG 2 A/AA rules over the pages a person actually uses, in real Chrome.
-// Needs the stack running (npm run dev + vite on 5173) and axe-core in /workspace/tools/node_modules.
+// Needs the stack running (npm run dev + vite on 5173) and axe-core: `npm install --no-save axe-core`,
+// or NODE_PATH pointing at a copy. See scripts/audit/README.md.
 const { launch } = require('./browser');
 const fs = require('node:fs');
 
