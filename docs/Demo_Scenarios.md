@@ -13,10 +13,10 @@ Users: customer@demo.local, seller@demo.local, admin@demo.local, support@demo.lo
 2. **My sales** shows revenue and units for this seller only.
 
 ## 3. Return and refund (Use Case 5)
-1. Customer: open the delivered order. Under the order is the **Return items** section: tick the line, set **How many** if the line has more than one unit (the refund for that quantity is shown as you change it), write a reason, then **Request return**.
+1. Customer: open the delivered order. Under the order is the **Return items** section: tick the line, set **How many** if the line has more than one unit (the refund for that quantity is shown as you change it, and it includes the tax charged on those units), write a reason, then **Request return**.
 2. Seller: **Returns**, Approve.
 3. Admin: **Admin > Returns > Approve and refund**.
-4. Customer: the order shows Partially refunded with the refunded amount, and the line says Returned once every unit is back. The product page now accepts a **Verified purchase** review.
+4. Customer: the order shows the refunded amount, and says **Refunded** once every unit is back (Partially refunded while some units are still with the customer). The product page now accepts a **Verified purchase** review. Policy worth saying out loud in a demo: the tax on returned units comes back with them, the shipping charge does not.
 
 ## 4. Live support chat
 1. Customer: **Help**, fill in the subject and **What is the problem?**, then **Start chat**. Support (second browser window): **Support dashboard**, open the chat, take it if it is unclaimed, and answer in the message box. Messages appear live.
