@@ -5,6 +5,16 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
-    "platforms": ["ios", "android"]
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "android": {
+      "package": "com.nadeem9986.marketplace",
+      "versionCode": 1
+    },
+    "ios": {
+      "bundleIdentifier": "com.nadeem9986.marketplace"
+    }
   }
 }
