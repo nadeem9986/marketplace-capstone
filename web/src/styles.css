@@ -29,6 +29,7 @@ label { display: grid; gap: 4px; font-size: .9rem; }
 .muted { color: #5c6673; }
 .error { color: #b42318; background: #fee4e2; padding: 8px 12px; border-radius: 6px; }
 .out { color: #b42318; } .ok { color: #067647; }
+.saved { color: #4f46e5; font-size: 0.85rem; font-weight: 600; }
 .pager { display: flex; gap: 12px; align-items: center; justify-content: center; margin: 20px 0; }
 .reviews { padding-left: 18px; }
 @media (max-width: 760px) { .shop, .detail { grid-template-columns: 1fr; } }
