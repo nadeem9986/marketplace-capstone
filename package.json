@@ -13,6 +13,7 @@
     "audit:authz": "node scripts/audit/authz.js",
     "audit:fuzz": "node scripts/audit/input-fuzz.js",
     "audit:a11y": "node scripts/audit/a11y.js",
-    "audit:keyboard": "node scripts/audit/keyboard.js"
+    "audit:keyboard": "node scripts/audit/keyboard.js",
+    "audit:perf": "node scripts/audit/perf.js"
   }
 }
