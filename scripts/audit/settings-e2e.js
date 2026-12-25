@@ -26,7 +26,12 @@ async function signup(role) {
   const before = (await call('GET', '/orders/settings')).body.settings;
 
   const prods = (await call('GET', '/products?limit=30&inStock=true')).body.products;
-  const plain = prods.find((p) => (!p.variants || !p.variants.length) && p.price < 900) || prods.find((p) => !p.variants || !p.variants.length);
+  // this script places two orders, and audit runs leave the in-memory store short of stock:
+  // pick a plain item with room for both, and say so plainly if there is none
+  const plain = prods.find((p) => (!p.variants || !p.variants.length) && p.price < 900 && (p.stock == null || p.stock >= 10))
+    || prods.find((p) => (!p.variants || !p.variants.length) && (p.stock == null || p.stock >= 2))
+    || prods.find((p) => !p.variants || !p.variants.length);
+  if (!plain) throw new Error('no plain product to order; the store has none in stock');
 
   // --- tax: 18% -> 40%, and the cart total must follow
   await call('POST', '/orders/cart/items', { token: cust, body: { productId: plain.id, qty: 1 } });
@@ -69,8 +74,11 @@ async function signup(role) {
   check('a return inside the window is accepted', openWindow.status === 201, `status ${openWindow.status}`);
 
   // a second order, delivered, then the window is shut to zero days
-  await call('POST', '/orders/cart/items', { token: cust, body: { productId: plain.id, qty: 1 } });
-  const second = (await call('POST', '/orders', { token: cust, body: { shippingAddress: { line1: '2 Set Rd', city: 'Bengaluru', state: 'KA', pincode: '560001' } } })).body.order;
+  const addSecond = await call('POST', '/orders/cart/items', { token: cust, body: { productId: plain.id, qty: 1 } });
+  if (addSecond.status !== 200 && addSecond.status !== 201) throw new Error(`second add to cart failed: ${addSecond.status} ${JSON.stringify(addSecond.body)}`);
+  const madeSecond = await call('POST', '/orders', { token: cust, body: { shippingAddress: { line1: '2 Set Rd', city: 'Bengaluru', state: 'KA', pincode: '560001' } } });
+  const second = madeSecond.body.order;
+  if (!second) throw new Error(`second order was not created: ${madeSecond.status} ${JSON.stringify(madeSecond.body)}`);
   await call('POST', '/payments/create', { token: cust, body: { orderId: second.id } });
   await call('POST', '/payments/mock-pay', { token: cust, body: { orderId: second.id } });
   await call('PUT', `/orders/${second.id}/seller-status`, { token: seller, body: { status: 'shipped' } });
