@@ -31,7 +31,8 @@ jobs:
           java-version: '17'
 
       - name: Install the mobile dependencies
-        run: npm install --prefix mobile
+        run: |
+          if [ -f mobile/package-lock.json ]; then npm ci --prefix mobile; else npm install --prefix mobile; fi
 
       - name: Generate the Android project
         working-directory: mobile
@@ -41,7 +42,18 @@ jobs:
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon 2>&1 | tee gradle.log
+
+      # A Gradle failure buries the useful line in a stack trace; pull it out.
+      - name: Show the first compiler errors
+        if: failure()
+        working-directory: mobile/android
+        run: |
+          echo '--- first kotlin/javac errors ---'
+          grep -nE '^(e: |.*error: )' gradle.log | head -20 || true
+          echo '--- failed tasks ---'
+          grep -nE '^> Task .* FAILED|What went wrong' -A3 gradle.log | head -30 || true
 
       - name: Keep the APK as a build artifact too
         uses: actions/upload-artifact@v4
