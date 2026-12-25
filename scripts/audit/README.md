@@ -107,3 +107,7 @@ Each user gets its own browser context: with one shared profile, logging in as t
 `scripts/audit/settings-e2e.js` (`npm run audit:settings`) needs no browser. It changes the platform settings as the admin, then checks the money and the rules moved with them: raise the tax and an open cart's tax follows, put the free-shipping threshold out of reach and the flat charge comes back, place the order and its total matches what the cart promised, shut the return window to zero days and a delivered order's return is refused with `WINDOW_CLOSED`. It puts every setting back where it found it, asserts they are back, and checks a customer cannot change them.
 
 Settings that do not reach the thing they govern are worse than missing settings, because the admin screen makes them look live.
+
+## analytics-e2e.js: the money numbers against awkward orders
+
+`scripts/audit/analytics-e2e.js` (`npm run audit:analytics`, no browser) builds a set of orders that a clean demo never has — one kept, one partly refunded, one returned in full, one cancelled, one never paid — then checks the analytics report against a recomputation from every order the server holds, using the rule the code documents: paid, not fully refunded, minus what was refunded. It also checks the daily rows add up to the total, that average order value follows from the other two, and it prints exactly what a customer gets back when every unit is returned, because that number is a decision and not a detail.
