@@ -38,6 +38,11 @@ jobs:
         working-directory: mobile
         run: npx expo prebuild --platform android --no-install
 
+      # The template prebuild downloads pins an older Kotlin than its Compose compiler needs.
+      - name: Pin the Kotlin version the Compose compiler needs
+        working-directory: mobile
+        run: node scripts/android-kotlin-version.js
+
       - name: Build the APK
         working-directory: mobile/android
         run: |
