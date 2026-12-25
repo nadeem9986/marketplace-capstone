@@ -16,7 +16,9 @@ function publicUser(u) {
 
 function createUserService({ store, jwtSecret, tokenSeconds = 3600 }) {
   async function register({ name, email, password, role = 'customer' }) {
-    if (!name || String(name).trim().length < 2) throw bad('INVALID_NAME', 'Name must have at least 2 characters');
+    const cleanName = String(name === undefined || name === null ? '' : name).trim();
+    if (cleanName.length < 2) throw bad('INVALID_NAME', 'Name must have at least 2 characters');
+    if (cleanName.length > 80) throw bad('INVALID_NAME', 'Name must be 80 characters or fewer');
     if (!EMAIL_RE.test(String(email || ''))) throw bad('INVALID_EMAIL', 'Email is not valid');
     if (!password || String(password).length < 8) throw bad('WEAK_PASSWORD', 'Password must have at least 8 characters');
     if (!SELF_REGISTER_ROLES.includes(role)) throw bad('INVALID_ROLE', 'Role must be customer or seller');
@@ -60,8 +62,10 @@ function createUserService({ store, jwtSecret, tokenSeconds = 3600 }) {
   async function updateProfile(id, { name, phone, preferences }) {
     const changes = {};
     if (name !== undefined) {
-      if (String(name).trim().length < 2) throw bad('INVALID_NAME', 'Name must have at least 2 characters');
-      changes.name = String(name).trim();
+      const cleanName = String(name === undefined || name === null ? '' : name).trim();
+      if (cleanName.length < 2) throw bad('INVALID_NAME', 'Name must have at least 2 characters');
+      if (cleanName.length > 80) throw bad('INVALID_NAME', 'Name must be 80 characters or fewer');
+      changes.name = cleanName;
     }
     if (phone !== undefined) changes.phone = String(phone).slice(0, 20);
     if (preferences !== undefined) {
