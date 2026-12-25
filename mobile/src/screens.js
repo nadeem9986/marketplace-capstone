@@ -2,7 +2,7 @@
 // Logic lives in logic.js and api.js (those have tests). These screens were NOT run on a phone yet.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { money, statusLabel, returnLabel, lineTotal, cartHasProblem, returnableItems, validateAddress, validateRegister, chatUrl, mergeMessage } from './logic';
+import { validateApiBase, money, statusLabel, returnLabel, lineTotal, cartHasProblem, returnableItems, validateAddress, validateRegister, chatUrl, mergeMessage } from './logic';
 
 export const colors = { bg: '#f7f7fb', card: '#fff', ink: '#1b1b2f', muted: '#667085', brand: '#4f46e5', bad: '#b42318', good: '#067647' };
 
@@ -24,7 +24,7 @@ const Err = ({ error }) => (error ? <Text style={s.err}>{error.message || String
 const Loading = () => <ActivityIndicator style={{ margin: 24 }} color={colors.brand} />;
 
 // ---------- sign in / sign up ----------
-export function AuthScreen({ api, onUser }) {
+export function AuthScreen({ api, onUser, onServer }) {
   const [mode, setMode] = useState('login');
   const [f, setF] = useState({ name: '', email: '', password: '' });
   const [errors, setErrors] = useState({});
@@ -51,6 +51,46 @@ export function AuthScreen({ api, onUser }) {
       <Button title={busy ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Create account'} onPress={submit} disabled={busy} />
       <Button kind="ghost" title={mode === 'login' ? 'New here? Sign up' : 'Have an account? Log in'} onPress={() => { setMode(mode === 'login' ? 'register' : 'login'); setErrors({}); }} />
       <Text style={s.muted}>Demo customer: customer@demo.local / Demo@12345</Text>
+      <Text style={s.muted}>Server: {api.baseUrl}</Text>
+      <Button kind="ghost" title="Change server address" onPress={onServer} />
+    </ScrollView>
+  );
+}
+
+// ---------- server address ----------
+// The app is installed on a phone, so it cannot use "localhost": it has to be told where the gateway is.
+// The address is checked (shape first, then does anything answer) before it is saved, and it is kept on
+// the phone, so a wrong address is a message on this screen rather than a blank app.
+export function ServerScreen({ api, current, onSaved, onBack }) {
+  const [value, setValue] = useState(current || '');
+  const [error, setError] = useState(null);
+  const [note, setNote] = useState(null);
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setError(null); setNote(null);
+    const checked = validateApiBase(value);
+    if (!checked.ok) { setError({ message: checked.message }); return; }
+    setBusy(true);
+    try {
+      if (!(await api.checkServer(checked.value))) {
+        throw new Error(`Nothing is answering at ${checked.value}. Check the address and that the server is running, then try again.`);
+      }
+      api.setBaseUrl(checked.value);
+      setValue(checked.value);
+      setNote(`Saved. The app now uses ${checked.value}`);
+      if (onSaved) onSaved(checked.value);
+    } catch (e) { setError(e); }
+    setBusy(false);
+  }
+  return (
+    <ScrollView contentContainerStyle={s.pad}>
+      <Text style={s.h1}>Server address</Text>
+      <Text style={s.muted}>The computer or server running the marketplace gateway. On a phone, use that computer's address on the same Wi-Fi, for example http://192.168.1.20:8080. It is saved on the phone, so it survives a restart.</Text>
+      <Field label="Address" value={value} onChangeText={(t) => { setValue(t); setNote(null); }} placeholder="http://192.168.1.20:8080" keyboardType="url" autoCorrect={false} autoCapitalize="none" />
+      <Err error={error} />
+      {!!note && <Text style={s.ok}>{note}</Text>}
+      <Button title={busy ? 'Checking...' : 'Save address'} onPress={save} disabled={busy} />
+      <Button kind="ghost" title="Back" onPress={onBack} />
     </ScrollView>
   );
 }
