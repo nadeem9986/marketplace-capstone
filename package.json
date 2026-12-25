@@ -10,6 +10,7 @@
     "web": "npm run dev --prefix web",
     "audit:browser": "node scripts/audit/flow.js all && node scripts/audit/partial-return.js && node scripts/audit/live-updates.js",
     "install:mobile": "npm ci --prefix mobile",
-    "audit:authz": "node scripts/audit/authz.js"
+    "audit:authz": "node scripts/audit/authz.js",
+    "audit:fuzz": "node scripts/audit/input-fuzz.js"
   }
 }
