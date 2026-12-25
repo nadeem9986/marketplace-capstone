@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api, queryString } from '../api.js';
 import { ProductCard, ErrorNote } from '../components.jsx';
+import { useAuth } from '../auth.jsx';
 
 const FILTERS = ['q', 'category', 'minPrice', 'maxPrice', 'minRating', 'inStock', 'sort', 'page'];
 
@@ -11,6 +12,8 @@ export default function Home() {
   const [result, setResult] = useState(null);
   const [trending, setTrending] = useState([]);
   const [error, setError] = useState(null);
+  const [savedIds, setSavedIds] = useState(new Set());
+  const { user } = useAuth();
 
   const filters = Object.fromEntries(FILTERS.map((k) => [k, params.get(k) || '']));
   const key = params.toString();
@@ -24,6 +27,13 @@ export default function Home() {
     setError(null);
     api(`/products${queryString(filters)}`, { auth: false }).then(setResult).catch(setError);
   }, [key]);
+
+  // The saved state belongs to the account, not to the grid: loaded once, then reused while filters,
+  // sorting and paging move the products under it.
+  useEffect(() => {
+    if (user?.role !== 'customer') { setSavedIds(new Set()); return; }
+    api('/products/wishlist').then((r) => setSavedIds(new Set(r.products.map((p) => p.id)))).catch(() => setSavedIds(new Set()));
+  }, [user]);
 
   function update(changes) {
     const next = new URLSearchParams(params);
@@ -67,11 +77,11 @@ export default function Home() {
         <h1 className="page-title">{filters.q ? `Results for "${filters.q}"` : 'All products'}</h1>
         <ErrorNote error={error} />
         {!isFiltering && trending.length > 0 && (
-          <><h2>Trending</h2><div className="grid">{trending.map((p) => <ProductCard key={p.id} product={p} />)}</div></>
+          <><h2>Trending</h2><div className="grid">{trending.map((p) => <ProductCard key={p.id} product={p} saved={savedIds.has(p.id)} />)}</div></>
         )}
         {!result && !error && <p>Loading…</p>}
         {result && result.products.length === 0 && <p>No products match. Try fewer filters.</p>}
-        {result && <div className="grid">{result.products.map((p) => <ProductCard key={p.id} product={p} />)}</div>}
+        {result && <div className="grid">{result.products.map((p) => <ProductCard key={p.id} product={p} saved={savedIds.has(p.id)} />)}</div>}
         {result && pages > 1 && (
           <div className="pager">
             <button disabled={result.page <= 1} onClick={() => update({ page: String(result.page - 1) })}>Previous</button>
