@@ -41,7 +41,8 @@ test('errors carry status, code and message; network failure has a helpful messa
   const api = createApi({ baseUrl: 'http://x', storage: memoryStorage(), fetchImpl: f });
   await assert.rejects(() => api.placeOrder({}), (e) => e instanceof ApiError && e.status === 409 && e.code === 'OUT_OF_STOCK');
   const down = createApi({ baseUrl: 'http://x', storage: memoryStorage(), fetchImpl: async () => { throw new Error('boom'); } });
-  await assert.rejects(() => down.products(), (e) => e.status === 0 && /config\.js/.test(e.message));
+  // the message must point at the place that can fix it: the Server tab, not a source file
+  await assert.rejects(() => down.products(), (e) => e.status === 0 && /Cannot reach the server at http:\/\/x/.test(e.message) && /Server tab/.test(e.message));
 });
 
 test('product search builds the query string and skips empty values', async () => {
@@ -66,4 +67,30 @@ test('return request, practice payment and dispute use the right routes and bodi
   assert.deepStrictEqual(seen.pay, { orderId: 'o1' });
   await api.openTicket('Late', 'Where is it?', 'o1', 'dispute');
   assert.strictEqual(seen.tk.type, 'dispute');
+});
+
+// The Server screen changes the address while the app runs: the very next call must go to the new one,
+// and the old server's token must not be sent to it.
+test('changing the server address moves the next call and drops the old token', async () => {
+  const storage = memoryStorage();
+  const f = fakeFetch({ 'POST /users/login': () => [200, { token: 'tok', user: { id: 'u1' } }] });
+  const api = createApi({ baseUrl: 'http://x/', storage, fetchImpl: f });
+  await api.login('a@b.co', 'pw');
+  assert.strictEqual(api.baseUrl, 'http://x');
+  api.setBaseUrl('http://192.168.1.20:8080/');
+  assert.strictEqual(api.baseUrl, 'http://192.168.1.20:8080');
+  assert.strictEqual(api.token, null);
+  await api.orders().catch(() => {}); // no route on the fake, we only care where it went
+  assert.match(f.calls[f.calls.length - 1].url, /^http:\/\/192\.168\.1\.20:8080\/api\/orders$/);
+  assert.strictEqual(f.calls[f.calls.length - 1].headers.authorization, undefined);
+});
+
+test('checkServer says yes only when the health endpoint answers', async () => {
+  const okFetch = async (url) => ({ ok: url === 'http://good/api/users/health', status: url === 'http://good/api/users/health' ? 200 : 500 });
+  const apiOk = createApi({ baseUrl: 'http://x', storage: memoryStorage(), fetchImpl: okFetch });
+  assert.strictEqual(await apiOk.checkServer('http://good/'), true);
+  assert.strictEqual(await apiOk.checkServer('http://bad'), false);
+  const deadFetch = async () => { throw new Error('network down'); };
+  const apiDead = createApi({ baseUrl: 'http://x', storage: memoryStorage(), fetchImpl: deadFetch });
+  assert.strictEqual(await apiDead.checkServer('http://nowhere:8080'), false);
 });
