@@ -9,18 +9,18 @@ Users: customer@demo.local, seller@demo.local, admin@demo.local, support@demo.lo
 3. Show the invoice link and the status steps.
 
 ## 2. Seller ships it
-1. Log in as the seller. **Incoming orders**: mark Shipped, then Delivered.
+1. Log in as the seller. **Incoming orders**: press **Mark shipped**, then **Mark delivered** on the same order.
 2. **My sales** shows revenue and units for this seller only.
 
 ## 3. Return and refund (Use Case 5)
-1. Customer: open the delivered order, **Return items**, tick the line, set **How many** if the line has more than one unit, write a reason, send. The refund line under the item shows what that quantity is worth.
+1. Customer: open the delivered order. Under the order is the **Return items** section: tick the line, set **How many** if the line has more than one unit (the refund for that quantity is shown as you change it), write a reason, then **Request return**.
 2. Seller: **Returns**, Approve.
 3. Admin: **Admin > Returns > Approve and refund**.
 4. Customer: the order shows Partially refunded with the refunded amount, and the line says Returned once every unit is back. The product page now accepts a **Verified purchase** review.
 
 ## 4. Live support chat
-1. Customer: **Help**, start a chat. Support (second browser window): **Support dashboard**, take the chat and answer. Messages appear live.
-2. Tick **formal complaint** to make it a dispute. Support closes it with a resolution note.
+1. Customer: **Help**, fill in the subject and **What is the problem?**, then **Start chat**. Support (second browser window): **Support dashboard**, open the chat, take it if it is unclaimed, and answer in the message box. Messages appear live.
+2. Start a second chat with **This is a formal complaint** ticked: it arrives as a **Dispute**. Support opens it and presses **Mark resolved**, which asks for the resolution note; the note is kept on the ticket.
 
 ## 5. Admin view
 Log in as admin: Dashboard charts, approve a new seller (register a seller first), change tax or return window, remove a product.
@@ -31,10 +31,10 @@ Log in as admin: Dashboard charts, approve a new seller (register a seller first
 3. **Add product**, then open it in the shop: the picture is on the product page for anyone, signed in or not.
 
 ## 7. Your account
-Any signed-in user: **Account** in the header. Change the name, the phone or the two preferences and save; reload and they are still there. Add an address and remove it again.
+Any signed-in user: **Account** in the header. Change the name, the phone or the two preferences and press **Save changes**; reload and they are still there. Add an address with **Add address** and remove it again.
 
 ## 8. Python report
 ```
-python scripts\reports\daily_report.py
+python scripts/reports/daily_report.py
 ```
 Open the CSV files in the `reports` folder.
