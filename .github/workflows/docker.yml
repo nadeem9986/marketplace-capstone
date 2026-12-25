@@ -16,6 +16,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The compose file refuses to render without these two values, so they come first.
+      - name: Prepare a CI environment file
+        run: |
+          cp .env.example .env
+          sed -i 's/^JWT_SECRET=.*/JWT_SECRET=ci-jwt-secret-long-enough-for-tests/' .env
+          sed -i 's/^INTERNAL_KEY=.*/INTERNAL_KEY=ci-internal-key-long-enough-for-tests/' .env
+
       - name: The compose file is valid
         run: docker compose config -q
 
@@ -23,11 +30,7 @@ jobs:
         run: docker compose build
 
       - name: Start the whole stack and wait for it to be healthy
-        run: |
-          cp .env.example .env
-          sed -i 's/^JWT_SECRET=.*/JWT_SECRET=ci-jwt-secret-long-enough-for-tests/' .env
-          sed -i 's/^INTERNAL_KEY=.*/INTERNAL_KEY=ci-internal-key-long-enough-for-tests/' .env
-          docker compose up -d --wait --wait-timeout 300
+        run: docker compose up -d --wait --wait-timeout 300
 
       - name: The gateway answers
         run: curl -fsS http://localhost:8080/api/users/health

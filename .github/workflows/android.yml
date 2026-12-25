@@ -1,0 +1,64 @@
+name: android
+
+# Builds an installable Android APK so the mobile app can be run on a real phone, which nothing in
+# the development environment could do. The APK is attached to a release, so it can be installed
+# from a plain link.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install the mobile dependencies
+        run: npm install --prefix mobile
+
+      - name: Generate the Android project
+        working-directory: mobile
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build the APK
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Keep the APK as a build artifact too
+        uses: actions/upload-artifact@v4
+        with:
+          name: marketplace-apk
+          path: mobile/android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish it as a release, so it has a plain download link
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cp mobile/android/app/build/outputs/apk/release/app-release.apk marketplace.apk
+          gh release delete android-latest --yes --cleanup-tag || true
+          gh release create android-latest marketplace.apk \
+            --title "Android app (latest build)" \
+            --notes "Installable Android build of the mobile app, made by the android workflow from commit $GITHUB_SHA.
+
+          This is signed with a debug key, which is fine for installing it yourself and not for a store.
+
+          The app talks to the gateway address compiled into it (mobile/src/config.js, or EXPO_PUBLIC_API_BASE at build time). Out of the box that is http://192.168.1.20:8080, so on your phone it works when the backend is running on a computer on the same Wi-Fi and you change that address to your computer's."
