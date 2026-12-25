@@ -16,7 +16,7 @@ export default function TicketChat({ id, user }) {
   useEffect(() => { setTicket(null); setError(null); api(`/support/tickets/${id}`).then((r) => setTicket(r.ticket)).catch(setError); }, [id]);
   useEffect(() => { if (end.current && end.current.scrollIntoView) end.current.scrollIntoView(); }, [ticket && ticket.messages.length]);
 
-  const sock = useLive(true, (ev) => {
+  const { sock, connected } = useLive(true, (ev) => {
     if (ev.type === 'message' && ev.ticket.id === id) {
       setTicket((t) => (t && !t.messages.some((m) => m.id === ev.message.id) ? { ...t, ...ev.ticket, messages: [...t.messages, ev.message] } : t));
     } else if (ev.type === 'ticket' && ev.ticket.id === id) {
@@ -24,6 +24,19 @@ export default function TicketChat({ id, user }) {
       api(`/support/tickets/${id}`).then((r) => setTicket(r.ticket)).catch(() => {});
     } else if (ev.type === 'error') setError({ message: ev.message });
   });
+
+  // No socket (a static host will not carry the upgrade), so ask for the conversation every few
+  // seconds instead. Only the message list is compared: a longer list means something arrived.
+  useEffect(() => {
+    if (connected) return undefined;
+    const tick = () => {
+      api(`/support/tickets/${id}`)
+        .then((r) => setTicket((prev) => (!prev || (r.ticket.messages || []).length !== (prev.messages || []).length ? r.ticket : prev)))
+        .catch(() => {});
+    };
+    const timer = setInterval(tick, 5000);
+    return () => clearInterval(timer);
+  }, [connected, id]);
 
   async function send(e) {
     e.preventDefault();
