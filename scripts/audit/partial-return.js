@@ -62,7 +62,8 @@ async function login(email, password) {
   console.log(`  the page says Return requested: ${/Return requested/.test(pageText)}`);
   console.log(`  the return on the server: qty ${made && made.items[0].qty}, amount ${made && made.amount}`);
   await browser.close();
-  const ok = shown.value === '2' && made && made.items[0].qty === 1 && made.amount === 400 && /Return requested/.test(pageText) && problems.length === 0;
+  // 400 of goods plus 18% tax on them: the refund follows the tax as well as the item
+  const ok = shown.value === '2' && made && made.items[0].qty === 1 && made.amount === 472 && /Return requested/.test(pageText) && problems.length === 0;
   console.log(ok ? 'PASS: one of two units went back and the refund is for one' : 'FAIL');
   process.exit(ok ? 0 : 1);
 })().catch((e) => { console.error(e); process.exit(1); });
