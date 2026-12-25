@@ -21,7 +21,21 @@ Open http://localhost:5173 for the app; the API is on http://localhost:8080. The
 
 Payments: with no Razorpay keys in `.env`, the payment service uses its own mock client and `ALLOW_MOCK_PAY=true` in the compose file lets a buyer finish the payment, so the whole flow works out of the box. Put real TEST keys (`rzp_test_...`) in `.env` and set `ALLOW_MOCK_PAY=false` to go through Razorpay instead.
 
-No Docker image has been built in the environment this project was developed in, so treat this path as written-and-checked rather than proven. `scripts/docker-config.test.js` and `scripts/docker-files.test.js` check the files against the code without a daemon.
+This path is built and started on every push by the `docker` workflow (`.github/workflows/docker.yml`): every image builds, the stack comes up healthy, the API and the nginx-served web app answer, and a buyer pays for an order inside the containers. Green on main. `scripts/docker-config.test.js`, `scripts/docker-files.test.js` and `scripts/docker-smoke.js` cover it locally too.
+
+## What is proven, and what is not
+Proven, on a real machine, with the evidence in `docs/Audit_2026-12-23.md`:
+- The five services, the gateway and the web app, run and clicked through in Chrome: customer, seller and admin journeys, returns and partial returns, live order updates, product image upload, the account page, admin charts and moderation.
+- Every Docker image builds and the whole stack works when started by `docker-compose.yml` (the `docker` workflow, green on main).
+- The production web build works behind a static server with an `/api` rewrite, which is the shape Vercel or Netlify needs.
+- An installable Android APK builds and is published: https://github.com/nadeem9986/marketplace-capstone/releases/download/android-latest/marketplace.apk
+- 219 Node tests, 50 web tests and 6 Python tests, all passing; CI runs them on every push.
+
+Not proven, and not claimed:
+- Nobody has opened the Android app on a phone. It installs and starts; it needs the API address compiled into it (`mobile/src/config.js` or `EXPO_PUBLIC_API_BASE`).
+- Payments have only ever run against the mock client. Real Razorpay test keys have not been used.
+- Nothing has been deployed to a hosting provider; the guide says which step needs an account.
+- Windows and MongoDB Atlas have not been tried.
 
 ## Read next
 - docs/Requirements_Checklist.md : every requirement of the brief, its proof, and its honest status
