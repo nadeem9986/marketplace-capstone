@@ -93,3 +93,11 @@ The first run found the home page had no `h1` at all and no page had a skip link
 `scripts/audit/perf.js` (`npm run audit:perf`) loads home, a search, a product, the cart, an order and the admin dashboard in Chrome and records first contentful paint, DOM content loaded, the number of `/api` calls the page makes, the bytes those calls return, the JS heap, and any endpoint the page asks for more than once.
 
 Measure the production build, not the dev server: `npm run build`, then `npx vite preview --port 4173` (the config forwards `/api` for preview too), then `PERF_BASE=http://127.0.0.1:4173 npm run audit:perf`. In development React's StrictMode runs every effect twice on purpose, so every page fetches everything twice and the numbers are about Vite, not the app.
+
+## demo-script.js: follow the demo document, step by step
+
+`scripts/audit/demo-script.js` (`npm run audit:demo`) walks `docs/Demo_Scenarios.md` in Chrome the way a reviewer will: buy, ship, return, refund, chat, dispute, upload a picture, edit the account. It prints PASS or FAIL for each numbered step with what it actually saw on screen, and exits non-zero if a step does not work as the document describes.
+
+It is the check that keeps the demo document honest. On its first run three steps no longer matched the buttons on screen: the seller's buttons are **Mark shipped** / **Mark delivered**, the return form's action is **Request return**, and a dispute is closed with **Mark resolved**, which asks for the note. The document was corrected to match the app rather than the other way round.
+
+Each user gets its own browser context: with one shared profile, logging in as the seller silently logs the customer out, which cost an hour of confusing failures.
