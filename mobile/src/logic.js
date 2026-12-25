@@ -32,6 +32,23 @@ function validateRegister({ name, email, password }) {
   return errors;
 }
 
+// A server address the app can actually use. The app is installed on a phone, so "localhost" means the
+// phone itself: the address has to be a host the phone can reach, with http:// or https:// in front.
+function validateApiBase(input) {
+  const raw = String(input == null ? '' : input).trim();
+  if (!raw) return { ok: false, message: 'Enter the server address, for example http://192.168.1.20:8080' };
+  if (!/^https?:\/\//i.test(raw)) return { ok: false, message: 'Start the address with http:// or https://' };
+  const m = /^(https?):\/\/([^/?#\s]+)(\/[^?#\s]*)?$/i.exec(raw);
+  if (!m) return { ok: false, message: 'That does not look like an address. Use something like http://192.168.1.20:8080' };
+  const host = m[2];
+  if (/^localhost(:|$)/i.test(host) || /^127\.0\.0\.1(:|$)/.test(host)) {
+    return { ok: false, message: 'On a phone, localhost means the phone itself. Use the computer\'s address, for example http://192.168.1.20:8080' };
+  }
+  const okHost = /^[A-Za-z0-9][A-Za-z0-9.\-]*(:\d{1,5})?$/.test(host) || /^\[[0-9a-fA-F:]+\](:\d{1,5})?$/.test(host);
+  if (!okHost) return { ok: false, message: 'The host part looks wrong. Use an IP like 192.168.1.20 or a name like api.example.com' };
+  return { ok: true, value: raw.replace(/\/+$/, '') };
+}
+
 // ws://host:port/api/support/ws?token=...  (same endpoint the web app uses)
 function chatUrl(apiBase, token) {
   const u = String(apiBase).replace(/\/+$/, '').replace(/^http/, 'ws');
@@ -43,4 +60,4 @@ function mergeMessage(messages, m) {
   return messages.some((x) => x.id === m.id) ? messages : [...messages, m];
 }
 
-module.exports = { money, statusLabel, returnLabel, lineTotal, cartCount, cartHasProblem, returnableItems, validateAddress, validateRegister, chatUrl, mergeMessage };
+module.exports = { validateApiBase, money, statusLabel, returnLabel, lineTotal, cartCount, cartHasProblem, returnableItems, validateAddress, validateRegister, chatUrl, mergeMessage };
