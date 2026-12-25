@@ -6,7 +6,7 @@ export function Stars({ value, count }) {
   return <span title={`${value} out of 5`}>{'★'.repeat(Math.round(value))}{'☆'.repeat(5 - Math.round(value))} <span className="muted">({count})</span></span>;
 }
 
-export function ProductCard({ product }) {
+export function ProductCard({ product, saved }) {
   return (
     <Link to={`/product/${product.id}`} className="card">
       <div className="thumb">{product.images && product.images[0] ? <img src={product.images[0]} alt={product.name} /> : <span>No image</span>}</div>
@@ -14,6 +14,7 @@ export function ProductCard({ product }) {
       <div>{money(product.price)}</div>
       <Stars value={product.ratingAvg} count={product.ratingCount} />
       {!product.inStock && <div className="out">Out of stock</div>}
+      {saved && <div className="saved" title="In your wishlist">♥ Saved</div>}
     </Link>
   );
 }
