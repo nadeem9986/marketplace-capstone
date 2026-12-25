@@ -33,6 +33,7 @@ Proven, on a real machine, with the evidence in `docs/Audit_2026-12-23.md`:
 - 223 Node tests, 56 web tests and 7 Python tests, all passing; CI runs them on every push.
 - The API refuses the wrong person, checked rather than assumed: `scripts/audit/authz.js` runs 49 attempts to read or change another customer's, another seller's or another role's data, and every one is refused.
 - Bad input does not crash it: `scripts/audit/input-fuzz.js` sends 98 malformed and hostile requests, and none of them answers 500.
+- Saving a product is visible: `scripts/audit/wishlist-browser.js` saves from the product page in a real browser, checks the page then says so (and says so again after a reload), and checks the grid keeps the saved mark while price and rating filters, sorting and paging move the products under it.
 - The wishlist and the filters do not fight: `scripts/audit/wishlist.js` saves three products, then moves the grid under them with price and rating filters, search, three sorts and two pages, and checks the wishlist never changes, that it belongs to one account, and that a saved product which is removed or sold out leaves the page working.
 - It is usable with a keyboard and a screen reader's rules: `scripts/audit/a11y.js` runs axe-core's WCAG 2 A/AA rules over 18 pages and 4 more at phone width with nothing broken, and `scripts/audit/keyboard.js` checks tab order, focus rings, one `h1`, landmarks and the skip link.
 
