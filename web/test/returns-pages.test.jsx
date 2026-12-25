@@ -44,6 +44,23 @@ describe('returns', () => {
     expect(posted).toEqual({ items: [{ itemId: 'i1', qty: 1 }], reason: 'Arrived damaged', images: ['https://x.test/a.jpg', 'https://x.test/b.jpg'] });
   });
 
+  it('shows a refund that includes the tax charged on those units', async () => {
+    // goods 600, tax 108 on the order: two units back must offer 708, one unit 354
+    const taxed = { ...order, items: [{ id: 'i1', name: 'Pan', qty: 2, price: 300, status: 'delivered' }], subtotal: 600, tax: 108, shipping: 50, total: 758, refundStatus: null, refundedAmount: 0 };
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/orders/o1': () => [200, { order: taxed }],
+      'POST /api/orders/o1/returns': (u, o) => [201, { return: ret() }],
+    });
+    open('/orders/o1');
+    await waitFor(() => screen.getByText('Return items'));
+    fireEvent.click(screen.getByLabelText(/Pan/));
+    expect(screen.getByText(/Refund ₹708\.00/)).toBeTruthy();
+    expect(screen.getByText(/includes tax/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('How many Pan'), { target: { value: '1' } });
+    expect(screen.getByText(/Refund ₹354\.00/)).toBeTruthy();
+  });
+
   it('lets the buyer choose how many of a multi-unit line to send back', async () => {
     const multi = { ...order, items: [{ id: 'i1', name: 'Pan', qty: 2, price: 300, status: 'delivered' }], refundStatus: null, refundedAmount: 0 };
     let posted;
