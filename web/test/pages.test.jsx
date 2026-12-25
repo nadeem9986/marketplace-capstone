@@ -36,6 +36,25 @@ describe('shop page', () => {
     expect(screen.getByText('Trending')).toBeTruthy();
   });
 
+  it('gives the page one h1, and a skip link that points at the main region', async () => {
+    mockBackend({
+      'GET /api/products/categories': () => [200, { categories: [] }],
+      'GET /api/products/trending': () => [200, { products: [] }],
+      'GET /api/products': () => [200, { total: 1, page: 1, limit: 12, products: [products[0]] }],
+    });
+    const { container } = shell();
+    await waitFor(() => expect(screen.getByText('Blue Shirt')).toBeTruthy());
+    const h1s = container.querySelectorAll('h1');
+    expect(h1s.length).toBe(1);
+    expect(h1s[0].textContent).toMatch(/All products/);
+    const skip = container.querySelector('a.skip-link');
+    expect(skip).toBeTruthy();
+    expect(skip.getAttribute('href')).toBe('#main');
+    const main = container.querySelector('main#main');
+    expect(main).toBeTruthy();
+    expect(main.getAttribute('tabindex')).toBe('-1');
+  });
+
   it('sends the search words to the backend', async () => {
     const seen = [];
     mockBackend({
