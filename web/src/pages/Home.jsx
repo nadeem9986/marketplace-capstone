@@ -64,11 +64,11 @@ export default function Home() {
         {isFiltering && <button type="button" onClick={() => setParams({})}>Clear filters</button>}
       </aside>
       <section>
+        <h1 className="page-title">{filters.q ? `Results for "${filters.q}"` : 'All products'}</h1>
         <ErrorNote error={error} />
         {!isFiltering && trending.length > 0 && (
           <><h2>Trending</h2><div className="grid">{trending.map((p) => <ProductCard key={p.id} product={p} />)}</div></>
         )}
-        <h2>{filters.q ? `Results for "${filters.q}"` : 'All products'}</h2>
         {!result && !error && <p>Loading…</p>}
         {result && result.products.length === 0 && <p>No products match. Try fewer filters.</p>}
         {result && <div className="grid">{result.products.map((p) => <ProductCard key={p.id} product={p} />)}</div>}
