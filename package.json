@@ -20,6 +20,7 @@
     "audit:analytics": "node scripts/audit/analytics-e2e.js",
     "audit:wishlist": "node scripts/audit/wishlist.js",
     "audit:wishlist-browser": "node scripts/audit/wishlist-browser.js",
-    "audit:mobile-api": "node scripts/audit/mobile-api.js"
+    "audit:mobile-api": "node scripts/audit/mobile-api.js",
+    "audit:perf-scale": "node scripts/audit/perf-scale.js"
   }
 }
