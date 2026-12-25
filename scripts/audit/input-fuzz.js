@@ -144,6 +144,45 @@ async function signup(role) {
   record('seller: product stock is an object', await raw('POST', '/products', { token: seller, body: { name: 'Fuzz p', price: 10, categoryId: 'nope', stock: { $ne: 1 } } }));
   record('seller: product name 50k', await raw('POST', '/products', { token: seller, body: { name: 'n'.repeat(50000), price: 10, categoryId: 'nope', stock: 1 } }));
 
+  // --- the image upload: a file from somebody's disk is the most likely place to break
+  const tinyPng = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const badBase64 = 'not-base64-at-all!!';
+  const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>').toString('base64');
+  const gif = Buffer.from('GIF89a\x01\x00\x01\x00\x00\x00\x00;', 'binary').toString('base64');
+  const html = Buffer.from('<html><body>hi</body></html>').toString('base64');
+  for (const [label, body] of [
+    ['image: empty body', {}],
+    ['image: no base64', { filename: 'x.png', contentType: 'image/png' }],
+    ['image: no content type', { filename: 'x.png', base64: tinyPng }],
+    ['image: base64 is not base64', { filename: 'x.png', contentType: 'image/png', base64: badBase64 }],
+    ['image: base64 is an object', { filename: 'x.png', contentType: 'image/png', base64: { $ne: null } }],
+    ['image: gif refused', { filename: 'x.gif', contentType: 'image/gif', base64: gif }],
+    ['image: html pretending to be png', { filename: 'x.png', contentType: 'image/png', base64: html }],
+    ['image: svg refused', { filename: 'x.svg', contentType: 'image/svg+xml', base64: svg }],
+    ['image: data URL instead of base64', { filename: 'x.png', contentType: 'image/png', base64: `data:image/png;base64,${tinyPng}` }],
+    ['image: 10k-char filename', { filename: 'f'.repeat(10000) + '.png', contentType: 'image/png', base64: tinyPng }],
+    ['image: 3MB of base64', { filename: 'big.png', contentType: 'image/png', base64: 'A'.repeat(3 * 1024 * 1024) }],
+    ['image: as a customer', { filename: 'x.png', contentType: 'image/png', base64: tinyPng }],
+  ]) record(label, await raw('POST', '/products/images', { token: label.includes('customer') ? ct : seller, body }));
+  for (const id of ['nope', '../../etc/passwd', '%00', 'x'.repeat(200)]) {
+    record(`image: GET /products/images/${id.slice(0, 16)}`, await raw('GET', `/products/images/${encodeURIComponent(id)}`));
+  }
+
+  // --- the support chat, and the invoice renderer
+  const t = JSON.parse((await raw('POST', '/support/tickets', { token: ct, body: { subject: 'Fuzz ticket', message: 'hello' } })).bodyText);
+  const tid = t && t.ticket && t.ticket.id;
+  for (const [label, body] of [
+    ['chat: empty text', {}],
+    ['chat: text is an object', { body: { $ne: null } }],
+    ['chat: 100k-char text', { body: 'm'.repeat(100000) }],
+    ['chat: no such ticket', { body: 'hello' }],
+  ]) record(label, await raw('POST', `/support/tickets/${label.includes('no such') ? 'nope' : tid}/messages`, { token: ct, body }));
+  for (const id of ['nope', '%00', '../../etc/passwd']) {
+    record(`invoice: ${id.slice(0, 16)}`, await raw('GET', `/payments/invoice/${encodeURIComponent(id)}`, { token: ct }));
+    record(`invoice: ${id.slice(0, 16)} as nobody`, await raw('GET', `/payments/invoice/${encodeURIComponent(id)}`));
+  }
+  record('invoice: an order that was never paid', await raw('GET', `/payments/invoice/${'0'.repeat(36)}`, { token: ct }));
+
   // --- methods and paths that do not exist
   record('no such route', await raw('GET', '/nope/nope'));
   record('wrong method on orders', await raw('PATCH', '/orders', { token: ct, body: {} }));
