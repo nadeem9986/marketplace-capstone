@@ -70,12 +70,19 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          set -euo pipefail
           cp mobile/android/app/build/outputs/apk/release/app-release.apk marketplace.apk
-          gh release delete android-latest --yes --cleanup-tag || true
-          gh release create android-latest marketplace.apk \
-            --title "Android app (latest build)" \
-            --notes "Installable Android build of the mobile app, made by the android workflow from commit $GITHUB_SHA.
+          NOTES="Installable Android build of the mobile app, made by the android workflow from commit $GITHUB_SHA.
 
           This is signed with a debug key, which is fine for installing it yourself and not for a store.
 
-          The app talks to the gateway address compiled into it (mobile/src/config.js, or EXPO_PUBLIC_API_BASE at build time). Out of the box that is http://192.168.1.20:8080, so on your phone it works when the backend is running on a computer on the same Wi-Fi and you change that address to your computer's."
+          Point it at your server: the app opens on a sign-in screen with a Server address button, and the Server tab keeps it. Type the address of the machine running the gateway, for example http://192.168.1.20:8080, and the app checks it answers before saving it. A build can also set EXPO_PUBLIC_API_BASE; that is only the starting value."
+          # Deleting and recreating the release raced with the tag and made this step fail after the APK was
+          # built, which left the download link pointing at an older build. Replacing the asset in place
+          # cannot race: create it the first time, upload over it after that.
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release upload android-latest marketplace.apk --clobber
+            gh release edit android-latest --notes "$NOTES"
+          else
+            gh release create android-latest marketplace.apk --title "Android app (latest build)" --notes "$NOTES"
+          fi
