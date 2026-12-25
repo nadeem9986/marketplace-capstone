@@ -66,3 +66,16 @@ It exits non-zero if any attempt is answered with something other than a refusal
 `scripts/audit/input-fuzz.js` (`npm run audit:fuzz`) also needs no browser. It sends 98 malformed or hostile requests: bodies that are not JSON, JSON that is not an object, wrong types in every field, negative and enormous numbers, unicode, 5,000- and 300,000-character strings, path-traversal ids, SQL- and Mongo-shaped filters, unknown routes, wrong methods, an upload whose bytes are HTML, and an upload whose `base64` is not base64.
 
 A 500 is a defect: a client's mistake must come back as a 400 with a code. It prints `CRASH` for any answer of 500 or a dropped connection, lists them at the end, and exits non-zero. Anything else is `ok`, whatever status it is, because the point of the script is crashes, not opinions about which 4xx is right.
+
+## a11y.js: axe over every page, at desk and phone width
+
+`scripts/audit/a11y.js` (`npm run audit:a11y`) loads 18 pages in real Chrome (visitor pages plus the customer, seller, admin and support views, logging in as the demo users) and 4 of them again at 390x844, then runs axe-core's WCAG 2 A/AA rules on each. It needs the stack running and `axe-core` installed next to puppeteer:
+
+```
+cd /workspace/tools && npm install --no-save axe-core    # or wherever puppeteer-core lives
+npm run audit:a11y
+```
+
+It prints the rules each page breaks, groups them at the end with the pages they hit, and writes the detail to `/tmp/a11y-report.json`. A route that renders "Page not found" is reported as MISSING rather than counted clean, and at phone width it also counts elements wider than the screen. Set `A11Y_STRICT=1` to exit non-zero when any rule is broken.
+
+The first run found two real problems, both now fixed: the quiet grey (`#7b8794`) was 3.66:1 on white and 3.17:1 on the thumbnail grey, under the 4.5:1 AA needs, and links inside sentences were told apart by colour alone. `web/test/contrast.test.js` now holds the colours to AA so a later tidy-up cannot quietly undo it.
