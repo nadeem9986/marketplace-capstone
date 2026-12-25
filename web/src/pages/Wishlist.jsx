@@ -21,7 +21,7 @@ export default function Wishlist() {
       {products && products.length === 0 && <p>Nothing saved yet.</p>}
       <div className="grid">
         {(products || []).map((p) => (
-          <div key={p.id}><ProductCard product={p} /><button onClick={() => remove(p.id)}>Remove</button></div>
+          <div key={p.id}><ProductCard product={p} saved /><button onClick={() => remove(p.id)}>Remove</button></div>
         ))}
       </div>
     </div>
