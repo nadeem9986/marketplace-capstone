@@ -7,14 +7,17 @@ class ApiError extends Error {
 
 function createApi({ baseUrl, storage, fetchImpl = (...a) => fetch(...a) }) {
   let token = null;
-  const root = `${String(baseUrl).replace(/\/+$/, '')}/api`;
+  // The gateway address can change while the app is running (the Server screen), so this is a
+  // variable, not a constant baked in at start-up.
+  let base = String(baseUrl || '').replace(/\/+$/, '');
+  const root = () => `${base}/api`;
 
   async function call(path, { method = 'GET', body, auth = true } = {}) {
     const headers = { 'content-type': 'application/json' };
     if (auth && token) headers.authorization = `Bearer ${token}`;
     let res;
-    try { res = await fetchImpl(root + path, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
-    catch { throw new ApiError(0, 'NETWORK', 'Cannot reach the server. Check the address in src/config.js and that npm run dev is running.'); }
+    try { res = await fetchImpl(root() + path, { method, headers, body: body ? JSON.stringify(body) : undefined }); }
+    catch { throw new ApiError(0, 'NETWORK', `Cannot reach the server at ${base}. Open the Server tab, check the address, and make sure the server is running.`); }
     if (res.status === 204) return null;
     let data = null;
     try { data = await res.json(); } catch { /* empty body */ }
@@ -30,6 +33,18 @@ function createApi({ baseUrl, storage, fetchImpl = (...a) => fetch(...a) }) {
   return {
     call,
     get token() { return token; },
+    get baseUrl() { return base; },
+    // Switch server without rebuilding the client: the token belongs to the old one, so it is dropped.
+    setBaseUrl(url) { base = String(url || '').replace(/\/+$/, ''); token = null; },
+    // Is anything answering at this address? Used before a new address is saved.
+    async checkServer(url) {
+      const target = `${String(url || '').replace(/\/+$/, '')}/api/users/health`;
+      const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 6000) : null;
+      try { const res = await fetchImpl(target, ctl ? { signal: ctl.signal } : {}); return !!res.ok; }
+      catch { return false; }
+      finally { if (timer) clearTimeout(timer); }
+    },
     async restore() { token = await storage.getItem('token'); if (!token) return null; try { return (await call('/users/me')).user; } catch { return null; } },
     async login(email, password) { const r = await call('/users/login', { method: 'POST', body: { email, password }, auth: false }); token = r.token; await storage.setItem('token', token); return r.user; },
     async register(body) { const r = await call('/users/register', { method: 'POST', body: { ...body, role: 'customer' }, auth: false }); return r; },
