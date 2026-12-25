@@ -25,13 +25,13 @@ The demo data is seeded on start, so the demo logins (`Demo@12345`) exist: `cust
 node scripts/audit/flow.js customer     # sign up, browse, search, product, cart, order, pay, invoice, review
 node scripts/audit/flow.js seller       # the seller's own orders and their status buttons
 node scripts/audit/flow.js admin        # admin users, approvals and settings
-node scripts/audit/flow.js all          # all three
+node scripts/audit/flow.js all          # the three journeys (customer, seller, admin)
 node scripts/audit/partial-return.js    # two units ordered, one sent back, the other still returnable
 node scripts/audit/live-updates.js      # an open order page follows a seller's status change, no reload
 node scripts/audit/demo-walkthrough.js  # the demo's seller numbers, invoice and dispute path, in one pass
 ```
 
-`flow.js live` is the combined variant of the live check: it needs `AUDIT_ORDER_URL` (a paid order page of the demo customer) and it opens three Chrome pages at once, which has crashed headless Chrome on a small machine. `live-updates.js` does the same job on its own and is the one to use.
+`flow.js live` is the combined variant of the live check: it needs `AUDIT_ORDER_URL` (a paid order page of the demo customer) and it opens three Chrome pages at once, which has crashed headless Chrome on a small machine. `live-updates.js` does the same job on its own and is the one to use. `all` therefore means the three journeys only; live is always a separate run, so a Chrome crash there cannot take the rest of the sweep with it.
 
 `flow.js` writes screenshots to `scripts/audit/shots/` (`AUDIT_OUT` changes that). Every script exits non-zero if a step fails, so it is safe in a shell `&&` chain.
 
