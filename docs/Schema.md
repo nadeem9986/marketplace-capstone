@@ -58,13 +58,14 @@ erDiagram
     string sellerId
     number qty
     number price
+    number returnedQty "units already sent back and refunded"
     string status "pending|confirmed|shipped|delivered|cancelled|returned"
   }
   RETURN_REQUEST {
     string id
     string orderId
-    array items
-    number amount
+    array items "one entry per line: { itemId, name, qty, price }"
+    number amount "price x qty, the item price only, no tax share"
     string status "requested|seller_approved|seller_rejected|approved|rejected|refunded"
   }
   CART {
@@ -110,9 +111,13 @@ erDiagram
 | Service | Database | Collections |
 | --- | --- | --- |
 | User | user_db | users |
-| Product | product_db | categories, products, reviews, wishlists |
+| Product | product_db | categories, products, reviews, wishlists, images |
 | Order | order_db | carts, orders, returns, settings |
 | Payment | payment_db | payments, invoices, refunds, seen_events |
 | Support and analytics | support_db | tickets (analytics has no data of its own: it reads the other services) |
 
 Order items, addresses and ticket messages are stored inside their parent document.
+
+`images` holds the bytes of pictures a seller uploads from their computer: `{ id, contentType, bytes, filename }`, served by `GET /api/products/images/:id`. The in-memory store keeps them in a Map like everything else, so they go when the service restarts.
+
+A return can be for part of a line: `items` carries a quantity per line, `returnedQty` on the order item counts what has already gone back, and the line only becomes `returned` when every unit is back.
