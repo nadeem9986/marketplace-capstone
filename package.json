@@ -15,6 +15,7 @@
     "audit:a11y": "node scripts/audit/a11y.js",
     "audit:keyboard": "node scripts/audit/keyboard.js",
     "audit:perf": "node scripts/audit/perf.js",
-    "audit:demo": "node scripts/audit/demo-script.js"
+    "audit:demo": "node scripts/audit/demo-script.js",
+    "audit:settings": "node scripts/audit/settings-e2e.js"
   }
 }
