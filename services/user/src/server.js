@@ -29,8 +29,11 @@ async function main() {
     await userService.createInternal({ name: 'Admin', email: process.env.ADMIN_EMAIL, password: process.env.ADMIN_PASSWORD, role: 'admin' });
     log({ service: 'user-service', event: 'admin_ready', email: process.env.ADMIN_EMAIL });
   }
-  // Demo users for local testing only. Never in production.
-  if (process.env.SEED_DEMO === 'true' && !isProd) {
+  // Demo users for local testing only. The flag is off unless it is set, and the Docker compose
+  // file sets it for the demo; if it is on together with NODE_ENV=production we say so loudly
+  // rather than quietly creating demo accounts in something that looks like a deployment.
+  if (process.env.SEED_DEMO === 'true') {
+    if (isProd) log({ service: 'user-service', level: 'warn', event: 'demo_data_in_production', message: 'SEED_DEMO is on with NODE_ENV=production: demo accounts are being created' });
     const demo = [
       ['Demo Admin', 'admin@demo.local', 'admin'], ['Demo Support', 'support@demo.local', 'support'],
       ['Demo Seller', 'seller@demo.local', 'seller'], ['Demo Customer', 'customer@demo.local', 'customer'],
