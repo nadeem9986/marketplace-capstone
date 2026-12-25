@@ -2,6 +2,9 @@
 // Real-browser audit of the marketplace web app.
 // Runs the main journeys the way a person would click them, in headless Chrome.
 // Usage: node scripts/audit/flow.js [all|customer|seller|admin|live|mobile]
+// `all` is the three journeys. It deliberately leaves out `live`, which needs three Chrome pages at
+// once and has crashed headless Chrome on a small machine: use live-updates.js for that, which does
+// the same job on its own and cannot take the rest of the run down with it.
 // Needs Chrome and puppeteer-core; see scripts/audit/README.md.
 const { launch } = require('./browser');
 const fs = require('node:fs');
@@ -447,8 +450,7 @@ async function liveFlow(browser, orderUrl) {
     if (which === 'all' || which === 'customer') orderUrl = await customerFlow(browser);
     if (which === 'all' || which === 'seller') await sellerFlow(browser);
     if (which === 'all' || which === 'admin') await adminFlow(browser);
-    if (which === 'live') orderUrl = process.env.AUDIT_ORDER_URL || '';
-    if (which === 'all' || which === 'live') await liveFlow(browser, orderUrl);
+    if (which === 'live') { orderUrl = process.env.AUDIT_ORDER_URL || ''; await liveFlow(browser, orderUrl); }
   } finally {
     await browser.close();
   }
