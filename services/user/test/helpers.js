@@ -10,11 +10,12 @@ async function startApp(opts = {}) {
   const server = createApp({ userService, jwtSecret: SECRET, loginLimit: opts.loginLimit });
   await new Promise((r) => server.listen(0, r));
   const base = `http://127.0.0.1:${server.address().port}`;
-  async function call(method, path, { body, token } = {}) {
+  async function call(method, path, { body, token, raw } = {}) {
+    // `raw` sends the text exactly as given, for bodies that are valid JSON but not an object.
     const res = await fetch(base + path, {
       method,
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
+      body: raw !== undefined ? raw : body ? JSON.stringify(body) : undefined,
     });
     const text = await res.text();
     return { status: res.status, body: text ? JSON.parse(text) : null };
