@@ -6,4 +6,7 @@
 // source can produce an app pointed at a different server without editing this file:
 //   EXPO_PUBLIC_API_BASE=https://api.example.com npm run build --prefix mobile
 const fromBuild = typeof process !== 'undefined' && process.env && process.env.EXPO_PUBLIC_API_BASE;
-module.exports = { API_BASE: fromBuild || 'http://192.168.1.20:8080' };
+// The address the app starts with. The Server screen can change it at runtime; this stays the fallback,
+// so a build with EXPO_PUBLIC_API_BASE set still works with nothing typed in.
+const DEFAULT_API_BASE = fromBuild || 'http://192.168.1.20:8080';
+module.exports = { API_BASE: DEFAULT_API_BASE, DEFAULT_API_BASE };
