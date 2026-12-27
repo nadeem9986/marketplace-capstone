@@ -48,8 +48,15 @@ def compute(orders):
         d["orders"] += 1
         d["revenue"] = round(d["revenue"] + net(o), 2)
         seen = set()
-        for i in live_lines(o):
-            amount = i["price"] * i["qty"]
+        lines = live_lines(o)
+        # A partially refunded order still shows its lines as delivered, so counting
+        # them at full price made the product and seller tables add up to more than the
+        # revenue in the summary. Each line carries its share of what the order
+        # actually earned: net(order) spread over the lines it still has.
+        gross = sum(i["price"] * i["qty"] for i in lines)
+        share = (net(o) / gross) if gross else 0.0
+        for i in lines:
+            amount = round(i["price"] * i["qty"] * share, 2)
             p = products.setdefault(i["productId"], {"product": i["name"], "units": 0, "revenue": 0.0})
             p["units"] += i["qty"]
             p["revenue"] = round(p["revenue"] + amount, 2)
