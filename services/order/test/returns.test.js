@@ -74,22 +74,25 @@ test('only the seller of the items reviews; admin only after the seller; full ha
   // Payment service reports the refund
   const stockBefore = app.products.db.get('pan').stock;
   const key = { 'x-internal-key': app.KEY };
-  const done = await app.call('POST', `/internal/returns/${r.id}/refunded`, { headers: key, body: { refundId: 'rfnd_1', amount: 600 } });
+  // The payment service refunds what the return says, which includes the tax on its lines.
+  const done = await app.call('POST', `/internal/returns/${r.id}/refunded`, { headers: key, body: { refundId: 'rfnd_1', amount: r.amount } });
   assert.strictEqual(done.body.return.status, 'refunded');
   assert.strictEqual(app.products.db.get('pan').stock, stockBefore + 2);
   let order = (await app.call('GET', `/${o.id}`, { token: app.tokens.customer })).body.order;
   assert.strictEqual(pan(order).status, 'returned');
   assert.strictEqual(order.refundStatus, 'partial');
-  assert.strictEqual(order.refundedAmount, 600);
+  assert.strictEqual(order.refundedAmount, r.amount);
   assert.strictEqual(order.status, 'delivered'); // the watch is still delivered
   // return the watch too: whole order becomes Returned
   const r2 = (await ask(app, order, [gold(order).id])).body.return;
   await app.call('PUT', `/returns/${r2.id}/seller`, { token: app.tokens.seller, body: { decision: 'approve' } });
   await app.call('PUT', `/returns/${r2.id}/admin`, { token: app.tokens.admin, body: { decision: 'approve' } });
-  await app.call('POST', `/internal/returns/${r2.id}/refunded`, { headers: key, body: { refundId: 'rfnd_2', amount: 5000 } });
+  await app.call('POST', `/internal/returns/${r2.id}/refunded`, { headers: key, body: { refundId: 'rfnd_2', amount: r2.amount } });
   order = (await app.call('GET', `/${o.id}`, { token: app.tokens.customer })).body.order;
   assert.strictEqual(order.status, 'returned');
-  assert.strictEqual(order.refundStatus, 'partial'); // shipping and tax were not refunded
+  // Every line came back, so the two refunds add up to the whole order.
+  assert.strictEqual(order.refundStatus, 'refunded');
+  assert.strictEqual(order.refundedAmount, order.total);
   app.close();
 });
 
