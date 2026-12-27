@@ -74,5 +74,16 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(r.compute([o])["summary"]["revenue"], 600)
 
 
+    def test_tables_agree_with_a_partial_refund(self):
+        # A refunded order keeps its lines as delivered, so the product and seller
+        # tables used to count the full price while the summary counted the net.
+        o = order(id="pr", total=900, refundedAmount=300, refundStatus="partial",
+                  items=[line(price=900, qty=1)])
+        res = r.compute([o])
+        self.assertEqual(res["summary"]["revenue"], 600)
+        self.assertEqual(res["top_products"][0]["revenue"], 600)
+        self.assertEqual(res["seller_performance"][0]["revenue"], 600)
+
+
 if __name__ == "__main__":
     unittest.main()
