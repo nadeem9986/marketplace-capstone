@@ -222,7 +222,12 @@ function createOrderService({ store, products, now = () => new Date() }) {
     const o = store.orders.get(id);
     if (!o) throw notFound('Order not found');
     if (o.paymentStatus !== 'paid') throw conflict('NOT_PAID', 'Order was not paid');
-    o.refundedAmount = round2((o.refundedAmount || 0) + (Number.isFinite(amount) ? amount : o.total - (o.refundedAmount || 0)));
+    // A refund larger than what is left on the order would record more money going back
+    // than the customer ever paid: two refunds of 100 and 5000 on a 404 order recorded
+    // 5100 and called it refunded. The amount is capped at the balance actually left.
+    const remaining = round2(o.total - (o.refundedAmount || 0));
+    const asked = Number.isFinite(amount) ? amount : remaining;
+    o.refundedAmount = round2((o.refundedAmount || 0) + Math.max(0, Math.min(asked, remaining)));
     // "Refunded" is about the goods, not about the shipping: once every unit has come back the
     // order is refunded even though the shipping charge stays with the shop. Saying "partially
     // refunded" then reads like a mistake.
