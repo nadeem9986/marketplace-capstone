@@ -122,6 +122,10 @@ test('a refunded order cannot be shipped afterwards', async () => {
   const ship = await app.call('PUT', `/${o.id}/seller-status`, { token: app.tokens.seller, body: { status: 'shipped' } });
   assert.strictEqual(ship.status, 409);
   assert.strictEqual(ship.body.error.code, 'REFUNDED');
+  // The seller's own list has to carry the refund, or the refusal above is unexplained.
+  const mine = (await app.call('GET', '/seller/mine', { token: app.tokens.seller })).body.orders[0];
+  assert.strictEqual(mine.refundStatus, 'refunded');
+  assert.strictEqual(mine.refundedAmount, o.total);
   app.close();
 });
 
