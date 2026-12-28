@@ -37,4 +37,4 @@ Order service: 7 return tests. Payment: 2 new (partial refund, mismatch). Produc
 ## Not tested yet
 - A real browser click-through (web tests use a fake server).
 - Real Razorpay refunds (only practice mode refunds were run).
-- Shipping and tax are not refunded on returns, only the item value (a stated rule, change it in `markRefunded` if your course wants otherwise).
+- Shipping is not refunded on a return; the tax on the returned lines is, because the customer paid it on goods they no longer have.
