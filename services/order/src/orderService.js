@@ -159,7 +159,11 @@ function createOrderService({ store, products, now = () => new Date() }) {
 
   function sellerView(order, sellerId) {
     const mine = order.items.filter((i) => i.sellerId === sellerId);
+    // The refund state travels with the seller's copy of the order. Without it the seller's
+    // ship button was refused with "this order was refunded in full" and nothing on their
+    // screen said why.
     return { id: order.id, number: order.number, status: order.status, paymentStatus: order.paymentStatus, createdAt: order.createdAt,
+      refundStatus: order.refundStatus || null, refundedAmount: order.refundedAmount || 0,
       shippingAddress: order.shippingAddress, items: mine, sellerTotal: round2(mine.reduce((t, i) => t + i.price * i.qty, 0)) };
   }
   async function sellerOrders(sellerId) {
