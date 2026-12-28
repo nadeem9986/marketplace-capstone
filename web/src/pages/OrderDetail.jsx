@@ -49,7 +49,7 @@ export default function OrderDetail() {
       )}
       <ul className="lines">
         {order.items.map((i) => (
-          <li key={i.id}><div><Link to={`/product/${i.productId}`}>{i.name}</Link> {i.variantLabel && <span className="muted">({i.variantLabel})</span>}<div className="muted">{i.qty} × {money(i.price)} · {statusLabel[i.status]}</div></div><div>{money(i.price * i.qty)}</div></li>
+          <li key={i.id}><div>{i.name} {i.variantLabel && <span className="muted">({i.variantLabel})</span>}<div className="muted">{i.qty} × {money(i.price)} · {statusLabel[i.status]}</div></div><div>{money(i.price * i.qty)}</div></li>
         ))}
       </ul>
       {order.total !== undefined && (
@@ -59,7 +59,19 @@ export default function OrderDetail() {
         </dl>
       )}
       {order.shippingAddress && <p>Ship to: {order.shippingAddress.line1}, {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.pincode}</p>}
-      {order.refundStatus && <p>Refund: {order.refundStatus}{order.refundedAmount > 0 && <> ({money(order.refundedAmount)} refunded)</>}</p>}
+      {order.refundStatus && (
+        <p className="refund-line">
+          {/* "Refund: refunded" is the status word read back at the customer. The line says
+              what happened to the money and how much of it came back. */}
+          {order.refundStatus === 'refunded'
+            ? `Refunded in full: ${money(order.refundedAmount)} back to you.`
+            : order.refundStatus === 'partial'
+              ? `Partly refunded: ${money(order.refundedAmount)} of ${money(order.total)} back so far.`
+              : order.refundStatus === 'requested'
+                ? 'Refund requested. The money goes back once the shop and the platform approve it.'
+                : `Refund: ${order.refundStatus}`}
+        </p>
+      )}
       {order.history && (<><h2>History</h2><ul>{order.history.map((h, i) => <li key={i}>{new Date(h.at).toLocaleString()}: {statusLabel[h.status]} {h.note && <span className="muted">({h.note})</span>}</li>)}</ul></>)}
       {notice && <p className="note-ok">{notice}</p>}
       {canPay && <button onClick={pay} disabled={paying}>{paying ? 'Processing…' : `Pay ${money(order.total)}`}</button>}
