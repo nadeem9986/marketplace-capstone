@@ -113,6 +113,18 @@ test('payment service can mark a paid order refunded; unpaid cannot', async () =
   app.close();
 });
 
+test('a refunded order cannot be shipped afterwards', async () => {
+  const app = await startApp();
+  const o = await paidOrder(app, [['gold', 1]]);
+  const h = { 'x-internal-key': app.KEY };
+  await app.call('POST', `/internal/orders/${o.id}/refunded`, { headers: h, body: { refundId: 'rfnd_9', amount: o.total } });
+  // The customer has every rupee back, so the seller must not be able to post the book out.
+  const ship = await app.call('PUT', `/${o.id}/seller-status`, { token: app.tokens.seller, body: { status: 'shipped' } });
+  assert.strictEqual(ship.status, 409);
+  assert.strictEqual(ship.body.error.code, 'REFUNDED');
+  app.close();
+});
+
 test('internal order list needs the key and returns every order', async () => {
   const app = await startApp();
   await app.add(app.tokens.customer, 'pan', 1);
