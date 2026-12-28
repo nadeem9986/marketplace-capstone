@@ -139,3 +139,20 @@ test('internal purchase check says yes only for paid, kept items', async () => {
   assert.strictEqual(await check(), false);
   app.close();
 });
+
+test('a product on its way back is not "kept": no verified review while the return is open', async () => {
+  const app = await startApp();
+  const key = { 'x-internal-key': app.KEY };
+  const check = async () => (await app.call('GET', '/internal/purchases?userId=cust-1&productId=pan', { headers: key })).body.purchased;
+  const o = await delivered(app);
+  assert.strictEqual(await check(), true);
+  const r = (await ask(app, o, [pan(o).id])).body.return;
+  // The item is still "delivered" until the money goes back, but the customer asked to send it
+  // back, so the review badge would be a lie for however many days the return takes.
+  assert.strictEqual(await check(), false);
+  await app.call('PUT', `/returns/${r.id}/seller`, { token: app.tokens.seller2, body: { decision: 'reject', note: 'No' } });
+  await app.call('PUT', `/returns/${r.id}/admin`, { token: app.tokens.admin, body: { decision: 'reject', note: 'Agree' } });
+  // Refused return: the customer keeps the pan, so the badge comes back.
+  assert.strictEqual(await check(), true);
+  app.close();
+});
