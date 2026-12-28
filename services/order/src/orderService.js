@@ -195,6 +195,10 @@ function createOrderService({ store, products, now = () => new Date() }) {
     const mine = o.items.filter((i) => i.sellerId === user.sub);
     if (mine.length === 0) throw notFound('Order not found');
     if (o.paymentStatus !== 'paid') throw conflict('NOT_PAID', 'Wait until the order is paid');
+    // The money already went back in full (a cancelled order, or an admin refund). Shipping
+    // now would send the goods to a customer who has been refunded, so the seller is stopped
+    // here instead of finding out afterwards.
+    if (o.refundStatus === 'refunded') throw conflict('REFUNDED', 'This order was refunded in full, so there is nothing to ship.');
     if (!['shipped', 'delivered'].includes(status)) throw bad('INVALID_STATUS', 'Status must be shipped or delivered');
     const movable = mine.filter((i) => ITEM_STEPS[i.status] === status);
     if (movable.length === 0) throw conflict('INVALID_TRANSITION', `Your items cannot move to ${status} now`);
