@@ -355,8 +355,12 @@ function createOrderService({ store, products, now = () => new Date() }) {
     return r;
   }
   const getReturnInternal = async (id) => { const r = store.returns.get(id); if (!r) throw notFound('Return not found'); return r; };
-  // Did this person buy this product (paid, not cancelled or returned)? Used for verified reviews.
-  const hasPurchased = (userId, productId) => [...store.orders.values()].some((o) => o.customerId === userId && o.paymentStatus === 'paid' && o.items.some((i) => i.productId === productId && !['cancelled', 'returned'].includes(i.status)));
+  // Did this person buy this product and keep it? Used for the verified-review badge.
+  // An item with a return in flight still reads "delivered" until the money goes back, so the
+  // returnId is checked too: the customer asked to send it back, so calling them a verified
+  // owner of it would be a lie for as long as the return takes. A refused return clears the
+  // returnId, and the badge comes back.
+  const hasPurchased = (userId, productId) => [...store.orders.values()].some((o) => o.customerId === userId && o.paymentStatus === 'paid' && o.items.some((i) => i.productId === productId && !['cancelled', 'returned'].includes(i.status) && !i.returnId));
 
   // ---- settings ----
   const getSettings = () => ({ ...store.settings });
