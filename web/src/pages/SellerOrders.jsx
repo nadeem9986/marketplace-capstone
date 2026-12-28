@@ -27,11 +27,16 @@ export default function SellerOrders() {
       {orders && orders.length === 0 && <p>No paid orders yet.</p>}
       <ul className="lines">
         {(orders || []).map((o) => {
-          const next = o.items.map((i) => NEXT[i.status]).find(Boolean);
+          // A refunded order has no next step: the money is back with the customer, so the
+          // server refuses to ship it. The button is not offered here instead of being
+          // pressed and answered with an error.
+          const refunded = o.refundStatus === 'refunded';
+          const next = refunded ? null : o.items.map((i) => NEXT[i.status]).find(Boolean);
           return (
             <li key={o.id}>
               <div>
                 <strong>{o.number}</strong> <span className={`badge ${o.status}`}>{statusLabel[o.status]}</span>
+                {refunded && <span className="badge refunded">Refunded</span>}
                 <ul>{o.items.map((i) => <li key={i.id}>{i.qty} × {i.name} {i.variantLabel && `(${i.variantLabel})`} · {statusLabel[i.status]}</li>)}</ul>
                 <div className="muted">Ship to {o.shippingAddress.city}, {o.shippingAddress.pincode}</div>
               </div>
