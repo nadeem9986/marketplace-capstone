@@ -42,7 +42,9 @@ describe('returns', () => {
     fireEvent.change(screen.getByLabelText(/Photo links/), { target: { value: 'https://x.test/a.jpg https://x.test/b.jpg' } });
     fireEvent.click(screen.getByRole('button', { name: 'Request return' }));
     await waitFor(() => screen.getByText(/Return requested/));
-    expect(posted).toEqual({ itemIds: ['i1'], reason: 'Arrived damaged', images: ['https://x.test/a.jpg', 'https://x.test/b.jpg'] });
+    // the page sends what is being returned line by line (itemId + qty), which is what makes a part
+    // return possible; itemIds alone cannot say how many of a line came back
+    expect(posted).toEqual({ items: [{ itemId: 'i1', qty: 1 }], reason: 'Arrived damaged', images: ['https://x.test/a.jpg', 'https://x.test/b.jpg'] });
   });
 
   it('shows the server error when a return is refused', async () => {
