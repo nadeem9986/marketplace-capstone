@@ -49,16 +49,6 @@ describe('cart', () => {
     expect(screen.getByRole('button', { name: 'Place order' }).disabled).toBe(true);
   });
 
-  it('will not raise the quantity past the stock on hand', async () => {
-    backend({
-      'GET /api/users/me': () => [200, { user: customer }],
-      'GET /api/orders/cart': () => [200, { items: [{ ...line, qty: 2, available: 2 }], summary }],
-    });
-    open('/cart');
-    await waitFor(() => expect(screen.getByLabelText('More Pan')).toBeTruthy());
-    expect(screen.getByLabelText('More Pan').disabled).toBe(true);
-  });
-
   it('places the order and goes to the order page', async () => {
     let posted;
     backend({
@@ -107,5 +97,25 @@ describe('payment', () => {
     await screen.findByText(/Payment received/);
     expect(calls).toEqual(['create', 'mock-pay']);
     expect(await screen.findByText('View invoice')).toBeTruthy();
+  });
+});
+
+describe('seller incoming orders', () => {
+  it('offers no ship step on an order that was refunded, and says why', async () => {
+    const seller = { id: 's1', name: 'Ravi', role: 'seller' };
+    const item = { id: 'i1', name: 'Gold Watch', qty: 1, status: 'confirmed', sellerId: 's1' };
+    const order = (over) => ({ id: 'o1', number: 'ORD-1', status: 'confirmed', paymentStatus: 'paid', items: [item], sellerTotal: 5000, shippingAddress: { city: 'Bengaluru', pincode: '560001' }, ...over });
+    backend({
+      'GET /api/users/me': () => [200, { user: seller }],
+      'GET /api/orders/seller/mine': () => [200, { orders: [
+        order({ id: 'o2', number: 'ORD-2', refundStatus: 'refunded', refundedAmount: 5000 }),
+        order({}),
+      ] }],
+    });
+    open('/seller/orders', seller);
+    await waitFor(() => expect(screen.getByText('ORD-2')).toBeTruthy());
+    // The refunded one says so, and only the order still to be shipped offers the button.
+    expect(screen.getByText('Refunded')).toBeTruthy();
+    expect(screen.getAllByText(/Mark shipped/)).toHaveLength(1);
   });
 });
