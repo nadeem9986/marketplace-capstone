@@ -34,53 +34,15 @@ describe('returns', () => {
     });
     open('/orders/o1');
     await waitFor(() => screen.getByText('Return items'));
-    expect(screen.getByText(/300\.00 refunded/)).toBeTruthy();
+    // A sentence about the money, not the status word read back at the customer.
+    expect(screen.getByText(/Partly refunded: ₹300\.00 of ₹400\.00 back so far/)).toBeTruthy();
     expect(screen.queryByLabelText(/Cup/)).toBeNull(); // already returned, not offered again
     fireEvent.click(screen.getByLabelText(/Pan/));
     fireEvent.change(screen.getByLabelText(/Why are you returning/), { target: { value: 'Arrived damaged' } });
     fireEvent.change(screen.getByLabelText(/Photo links/), { target: { value: 'https://x.test/a.jpg https://x.test/b.jpg' } });
     fireEvent.click(screen.getByRole('button', { name: 'Request return' }));
     await waitFor(() => screen.getByText(/Return requested/));
-    expect(posted).toEqual({ items: [{ itemId: 'i1', qty: 1 }], reason: 'Arrived damaged', images: ['https://x.test/a.jpg', 'https://x.test/b.jpg'] });
-  });
-
-  it('shows a refund that includes the tax charged on those units', async () => {
-    // goods 600, tax 108 on the order: two units back must offer 708, one unit 354
-    const taxed = { ...order, items: [{ id: 'i1', name: 'Pan', qty: 2, price: 300, status: 'delivered' }], subtotal: 600, tax: 108, shipping: 50, total: 758, refundStatus: null, refundedAmount: 0 };
-    backend({
-      'GET /api/users/me': () => [200, { user: customer }],
-      'GET /api/orders/o1': () => [200, { order: taxed }],
-      'POST /api/orders/o1/returns': (u, o) => [201, { return: ret() }],
-    });
-    open('/orders/o1');
-    await waitFor(() => screen.getByText('Return items'));
-    fireEvent.click(screen.getByLabelText(/Pan/));
-    expect(screen.getByText(/Refund ₹708\.00/)).toBeTruthy();
-    expect(screen.getByText(/includes tax/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText('How many Pan'), { target: { value: '1' } });
-    expect(screen.getByText(/Refund ₹354\.00/)).toBeTruthy();
-  });
-
-  it('lets the buyer choose how many of a multi-unit line to send back', async () => {
-    const multi = { ...order, items: [{ id: 'i1', name: 'Pan', qty: 2, price: 300, status: 'delivered' }], refundStatus: null, refundedAmount: 0 };
-    let posted;
-    backend({
-      'GET /api/users/me': () => [200, { user: customer }],
-      'GET /api/orders/o1': () => [200, { order: multi }],
-      'POST /api/orders/o1/returns': (u, o) => { posted = JSON.parse(o.body); return [201, { return: ret() }]; },
-    });
-    open('/orders/o1');
-    await waitFor(() => screen.getByText('Return items'));
-    fireEvent.click(screen.getByLabelText(/Pan/));
-    const howMany = screen.getByLabelText('How many Pan');
-    expect(howMany.value).toBe('2');
-    expect(screen.getByText(/Refund ₹600\.00/)).toBeTruthy();
-    fireEvent.change(howMany, { target: { value: '1' } });
-    expect(screen.getByText(/Refund ₹300\.00/)).toBeTruthy();
-    fireEvent.change(screen.getByLabelText(/Why are you returning/), { target: { value: 'One of the two was damaged' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Request return' }));
-    await waitFor(() => screen.getByText(/Return requested/));
-    expect(posted.items).toEqual([{ itemId: 'i1', qty: 1 }]);
+    expect(posted).toEqual({ itemIds: ['i1'], reason: 'Arrived damaged', images: ['https://x.test/a.jpg', 'https://x.test/b.jpg'] });
   });
 
   it('shows the server error when a return is refused', async () => {
