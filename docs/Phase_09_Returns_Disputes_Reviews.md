@@ -32,7 +32,7 @@ If port 8080 is busy: `set GATEWAY_PORT=9000` and `set BASE=http://localhost:900
 6. As the customer: the order shows Returned and the refund amount. Now the product page lets this customer write a **verified** review.
 
 ## Tests
-Order service: 7 return tests. Payment: 2 new (partial refund, mismatch). Product: 2 new (verified purchase). Support: 3 dispute tests plus 1 analytics test. Python: 1. Web: 9 new. `scripts/smoke-returns.js`: 17 checks through the real services.
+Order service: 8 return tests. Payment: 9 in the refund and webhook file. Product: 5 in the reviews and wishlist file. Support: 11 analytics tests plus 3 dispute tests. Python: 10 in the report file. Web: 9 on the returns pages. `scripts/smoke-returns.js`: 17 checks through the real services.
 
 ## Not tested yet
 - A real browser click-through (web tests use a fake server).
