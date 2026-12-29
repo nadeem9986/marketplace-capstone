@@ -49,8 +49,13 @@ function createGateway({ routes }) {
     }
 
     const target = new URL(routes[prefix]);
+    // The caller's internal-service key never travels upstream. The gateway already refuses
+    // /internal paths, but a key that reached a service through an ordinary proxied route
+    // would let whoever sent it call the internal endpoints from outside.
+    const forwarded = { ...req.headers, host: target.host, 'x-request-id': requestId };
+    delete forwarded['x-internal-key'];
     const upstream = http.request(
-      { hostname: target.hostname, port: target.port, method: req.method, path: upstreamPath(req.url, prefix), headers: { ...req.headers, host: target.host, 'x-request-id': requestId } },
+      { hostname: target.hostname, port: target.port, method: req.method, path: upstreamPath(req.url, prefix), headers: forwarded },
       (up) => {
         res.writeHead(up.statusCode, { ...up.headers, 'x-request-id': requestId });
         up.pipe(res);
