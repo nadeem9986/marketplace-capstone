@@ -11,7 +11,7 @@ function listen(server) {
 async function setup() {
   const seen = [];
   const backend = await listen(http.createServer((req, res) => {
-    seen.push({ url: req.url, id: req.headers['x-request-id'] });
+    seen.push({ url: req.url, id: req.headers['x-request-id'], key: req.headers['x-internal-key'] });
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify({ status: 'ok', service: 'fake' }));
   }));
@@ -29,6 +29,13 @@ test('forwards /api/users/health to the service as /health with a request id', a
   assert.strictEqual(seen[0].url, '/health');
   assert.ok(seen[0].id);
   assert.strictEqual(res.headers.get('x-request-id'), seen[0].id);
+  backend.close(); gw.close();
+});
+
+test('the caller internal-service key is not passed upstream', async () => {
+  const { seen, backend, gw, base } = await setup();
+  await fetch(`${base}/api/users/health`, { headers: { 'x-internal-key': 'pretend-to-be-a-service' } });
+  assert.strictEqual(seen[0].key, undefined, 'the key reached the service');
   backend.close(); gw.close();
 });
 
