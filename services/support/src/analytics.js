@@ -38,8 +38,13 @@ function sellerReport(orders, sellerId) {
     const seen = new Set();
     for (const i of liveLines(o)) {
       if (sellerId && i.sellerId !== sellerId) continue;
+      // A line that came back in part only earned the copies that stayed. Counting the
+      // whole line made the seller's revenue larger than the shop's own net revenue for
+      // the same order, which is the number the seller is paid on.
+      const kept = i.qty - (i.returnedQty || 0);
+      if (kept < 1) continue;
       const s = m.get(i.sellerId) || { sellerId: i.sellerId, revenue: 0, units: 0, orders: 0, delivered: 0, items: 0 };
-      s.revenue = round2(s.revenue + i.price * i.qty); s.units += i.qty; s.items += 1; if (i.status === 'delivered') s.delivered += 1;
+      s.revenue = round2(s.revenue + i.price * kept); s.units += kept; s.items += 1; if (i.status === 'delivered') s.delivered += 1;
       if (!seen.has(i.sellerId)) { s.orders += 1; seen.add(i.sellerId); }
       m.set(i.sellerId, s);
     }
@@ -51,8 +56,11 @@ function productReport(orders, products, categories = [], { lowStockAt = 5 } = {
   const sold = new Map();
   for (const o of orders.filter(countsAsSale)) {
     for (const i of liveLines(o)) {
+      // Same rule as the seller table: only the copies that stayed were sold.
+      const kept = i.qty - (i.returnedQty || 0);
+      if (kept < 1) continue;
       const s = sold.get(i.productId) || { productId: i.productId, name: i.name, units: 0, revenue: 0 };
-      s.units += i.qty; s.revenue = round2(s.revenue + i.price * i.qty); sold.set(i.productId, s);
+      s.units += kept; s.revenue = round2(s.revenue + i.price * kept); sold.set(i.productId, s);
     }
   }
   const catName = new Map(categories.map((c) => [c.id, c.name]));
