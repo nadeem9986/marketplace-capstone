@@ -34,6 +34,11 @@ def net(order):
     return max(0, round(order["total"] - (order.get("refundedAmount") or 0), 2))
 
 
+def kept(line):
+    """How many copies of this line the customer kept: a partly returned line only sold the rest."""
+    return max(0, int(line.get("qty") or 0) - int(line.get("returnedQty") or 0))
+
+
 def live_lines(order):
     return [i for i in order.get("items", []) if i.get("status") not in ("cancelled", "returned")]
 
@@ -53,15 +58,21 @@ def compute(orders):
         # them at full price made the product and seller tables add up to more than the
         # revenue in the summary. Each line carries its share of what the order
         # actually earned: net(order) spread over the lines it still has.
-        gross = sum(i["price"] * i["qty"] for i in lines)
+        gross = sum(i["price"] * kept(i) for i in lines)
         share = (net(o) / gross) if gross else 0.0
         for i in lines:
-            amount = round(i["price"] * i["qty"] * share, 2)
+            # Units are the copies that stayed, not what was ordered: a line that came back
+            # in part read as two sold while its revenue said one, so the tables did not
+            # agree with each other or with the summary.
+            units = kept(i)
+            if units < 1:
+                continue
+            amount = round(i["price"] * units * share, 2)
             p = products.setdefault(i["productId"], {"product": i["name"], "units": 0, "revenue": 0.0})
-            p["units"] += i["qty"]
+            p["units"] += units
             p["revenue"] = round(p["revenue"] + amount, 2)
             s = sellers.setdefault(i["sellerId"], {"seller": i["sellerId"], "orders": 0, "units": 0, "revenue": 0.0, "lines": 0, "delivered": 0})
-            s["units"] += i["qty"]
+            s["units"] += units
             s["revenue"] = round(s["revenue"] + amount, 2)
             s["lines"] += 1
             if i.get("status") == "delivered":
