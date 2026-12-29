@@ -79,3 +79,22 @@ test('returns: returned lines drop out and partial refunds reduce revenue', () =
   const seller2 = a.sellerDashboard(orders, 's2', { now: NOW });
   assert.strictEqual(seller2.sales.totalRevenue, 600);
 });
+
+test('a partly returned line counts only the copies that stayed', () => {
+  // One order: two pans at 300, one of them sent back and refunded. The shop's revenue is
+  // 300, so the seller's table and the product table have to say 300 and one unit too.
+  const partly = [order({ id: 'r1', total: 600, refundStatus: 'partial', refundedAmount: 300, items: [line({ qty: 2, returnedQty: 1 })] })];
+  assert.strictEqual(a.salesReport(partly, { now: NOW }).totalRevenue, 300);
+  const seller = a.sellerReport(partly)[0];
+  assert.strictEqual(seller.revenue, 300);
+  assert.strictEqual(seller.units, 1);
+  const product = a.productReport(partly, [{ id: 'p1', name: 'Pan', categoryId: 'k', stock: 9, sellerId: 's1' }], [{ id: 'k', name: 'Kitchen' }]);
+  assert.strictEqual(product.topProducts[0].revenue, 300);
+  assert.strictEqual(product.topProducts[0].units, 1);
+});
+
+test('a line whose copies all came back is not sold at all', () => {
+  const all = [order({ id: 'r2', total: 300, refundStatus: 'refunded', refundedAmount: 300, items: [line({ qty: 1, returnedQty: 1 })] })];
+  assert.deepStrictEqual(a.sellerReport(all), []);
+  assert.deepStrictEqual(a.productReport(all, [], []).topProducts, []);
+});
