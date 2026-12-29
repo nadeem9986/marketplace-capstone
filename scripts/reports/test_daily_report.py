@@ -85,5 +85,25 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(res["seller_performance"][0]["revenue"], 600)
 
 
+    def test_a_partly_returned_line_sold_only_what_stayed(self):
+        # One of two pans came back: the revenue said 300 while the unit counts still
+        # said two, so the tables disagreed with each other.
+        o = order(id="kr", total=600, refundedAmount=300, refundStatus="partial",
+                  items=[line(qty=2, returnedQty=1)])
+        res = r.compute([o])
+        self.assertEqual(res["summary"]["revenue"], 300)
+        self.assertEqual(res["top_products"][0]["units"], 1)
+        self.assertEqual(res["top_products"][0]["revenue"], 300)
+        self.assertEqual(res["seller_performance"][0]["units"], 1)
+        self.assertEqual(res["seller_performance"][0]["revenue"], 300)
+
+    def test_a_line_that_came_back_in_full_is_not_counted(self):
+        o = order(id="all", total=300, refundedAmount=300, refundStatus="partial",
+                  items=[line(qty=1, returnedQty=1)])
+        res = r.compute([o])
+        self.assertEqual(res["top_products"], [])
+        self.assertEqual(res["seller_performance"], [])
+
+
 if __name__ == "__main__":
     unittest.main()
