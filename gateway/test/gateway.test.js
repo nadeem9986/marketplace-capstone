@@ -39,6 +39,27 @@ test('the caller internal-service key is not passed upstream', async () => {
   backend.close(); gw.close();
 });
 
+test('the internal paths stay unreachable when they are spelled around', async () => {
+  // /internal is service-to-service only. The plain form is refused by the route check, so
+  // the interesting cases are the ones that decode or normalise to it after the check.
+  const { seen, backend, gw, base } = await setup();
+  const tries = [
+    '/api/users/internal/orders',
+    '/api/users/%2e%2e/internal/orders',
+    '/api/users/%2E%2E/internal/orders',
+    '/api/users/..%2finternal%2forders',
+    '/api/users/x/../internal/orders',
+    '/api/users/INTERNAL/orders',
+    '/api/users/internal%2Forders',
+  ];
+  for (const path of tries) {
+    const res = await fetch(base + path);
+    assert.strictEqual(res.status, 404, `${path} should be refused`);
+  }
+  assert.deepStrictEqual(seen, [], 'nothing reached the service');
+  backend.close(); gw.close();
+});
+
 test('unknown path gives 404 NO_ROUTE', async () => {
   const { backend, gw, base } = await setup();
   const res = await fetch(`${base}/api/unknown/x`);
