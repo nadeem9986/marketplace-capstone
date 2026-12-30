@@ -119,3 +119,44 @@ test('passes WebSocket connections through to the service (live chat)', async ()
   ws.close();
   gw.closeAllConnections(); svc.closeAllConnections(); gw.close(); svc.close();
 });
+
+test('the caller internal-service key is not passed upstream on a websocket upgrade either', async () => {
+  // The http path drops the key before it reaches a service. The upgrade path copies the
+  // raw headers itself, so it has to drop it too: a key that arrives with a socket upgrade
+  // would let whoever sent it call the internal endpoints from outside.
+  const net = require('node:net');
+  const seen = [];
+  const backend = http.createServer();
+  backend.on('upgrade', (req, socket) => {
+    seen.push({ url: req.url, key: req.headers['x-internal-key'] });
+    socket.end('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n');
+  });
+  await listen(backend);
+  const gw = await listen(createGateway({ routes: { '/api/users': `http://127.0.0.1:${backend.address().port}` } }));
+
+  await new Promise((resolve) => {
+    const socket = net.connect(gw.address().port, '127.0.0.1', () => {
+      socket.write([
+        'GET /api/users/chat HTTP/1.1',
+        'Host: 127.0.0.1',
+        'Upgrade: websocket',
+        'Connection: Upgrade',
+        'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==',
+        'Sec-WebSocket-Version: 13',
+        'x-internal-key: pretend-to-be-a-service',
+        '', '',
+      ].join('\r\n'));
+    });
+    socket.on('data', () => { socket.destroy(); resolve(); });
+    socket.on('close', resolve);
+    setTimeout(() => { socket.destroy(); resolve(); }, 2000);
+  });
+
+  try {
+    assert.strictEqual(seen.length, 1, 'the upgrade reached the service');
+    assert.strictEqual(seen[0].url, '/chat', 'and it went upstream as the path the service serves');
+    assert.strictEqual(seen[0].key, undefined, 'the key reached the service on the upgrade');
+  } finally {
+    backend.close(); gw.close();
+  }
+});
