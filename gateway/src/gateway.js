@@ -79,7 +79,11 @@ function createGateway({ routes }) {
     const upstream = net.connect(Number(target.port) || 80, target.hostname, () => {
       const lines = [`${req.method} ${upstreamPath(req.url, prefix)} HTTP/1.1`];
       for (let i = 0; i < req.rawHeaders.length; i += 2) {
-        if (req.rawHeaders[i].toLowerCase() !== 'host') lines.push(`${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
+        const name = req.rawHeaders[i].toLowerCase();
+        // Same rule as the http path above: the caller's internal-service key never travels
+        // upstream. The upgrade copies raw headers itself, so it has to drop the key itself.
+        if (name === 'host' || name === 'x-internal-key') continue;
+        lines.push(`${req.rawHeaders[i]}: ${req.rawHeaders[i + 1]}`);
       }
       lines.push(`Host: ${target.host}`);
       upstream.write(lines.join('\r\n') + '\r\n\r\n');
