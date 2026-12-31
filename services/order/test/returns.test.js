@@ -156,3 +156,20 @@ test('a product on its way back is not "kept": no verified review while the retu
   assert.strictEqual(await check(), true);
   app.close();
 });
+
+test('the seller sees the same money as the report: a returned line is not theirs to be paid for', async () => {
+  const app = await startApp();
+  const o = await delivered(app);
+  const view = async (token) => (await app.call('GET', `/${o.id}`, { token })).body.order;
+  // seller-2 sold the two pans (300 each); seller-1 sold the watch.
+  assert.strictEqual((await view(app.tokens.seller2)).sellerTotal, 600);
+  assert.strictEqual((await view(app.tokens.seller)).sellerTotal, 5000);
+  const r = (await ask(app, o, [pan(o).id])).body.return;
+  await app.call('PUT', `/returns/${r.id}/seller`, { token: app.tokens.seller2, body: { decision: 'approve' } });
+  await app.call('PUT', `/returns/${r.id}/admin`, { token: app.tokens.admin, body: { decision: 'approve' } });
+  await app.call('POST', `/internal/returns/${r.id}/refunded`, { headers: { 'x-internal-key': app.KEY }, body: { refundId: 'rfnd_p', amount: r.amount } });
+  // The pans came back, so the seller's figure for them is zero; the watch seller is untouched.
+  assert.strictEqual((await view(app.tokens.seller2)).sellerTotal, 0);
+  assert.strictEqual((await view(app.tokens.seller)).sellerTotal, 5000);
+  app.close();
+});
