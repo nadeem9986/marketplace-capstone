@@ -81,6 +81,18 @@ function createOrderService({ store, products, now = () => new Date() }) {
     checkQty(qty);
     const item = cartOf(userId).find((i) => i.id === itemId);
     if (!item) throw notFound('Cart item not found');
+    // Adding one too many is refused by addToCart, but typing the same number into the
+    // quantity box was accepted: the cart then held a quantity that cannot be bought, and
+    // the customer found out at Place order, after filling in the address. Same rule here.
+    // A product that is no longer sold is left alone - the cart already marks that line.
+    let available = null;
+    try {
+      const p = await products.getProduct(item.productId);
+      available = item.variantId
+        ? ((p.variants || []).find((v) => v.id === item.variantId)?.stock ?? 0)
+        : p.stock;
+    } catch (e) { if (e.status !== 404) throw e; }
+    if (available !== null && qty > available) throw conflict('OUT_OF_STOCK', `Only ${available} left`);
     item.qty = qty;
     return viewCart(userId);
   }
