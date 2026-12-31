@@ -98,3 +98,14 @@ test('a line whose copies all came back is not sold at all', () => {
   assert.deepStrictEqual(a.sellerReport(all), []);
   assert.deepStrictEqual(a.productReport(all, [], []).topProducts, []);
 });
+
+test('sales: a late-evening order lands on the shop day it was placed', () => {
+  const a = require('../src/analytics');
+  // 00:30 on 8 Dec in Bengaluru is 19:00 on 7 Dec in UTC. A UTC bucket put that order in
+  // yesterday's column, so the day it was actually placed read short.
+  const late = order({ id: 'late', createdAt: '2026-12-07T19:00:00Z', total: 500 });
+  const now = new Date('2026-12-08T06:00:00Z'); // 11:30 IST on 8 Dec
+  const s = a.salesReport([late], { days: 3, now });
+  assert.deepStrictEqual(s.byDay.at(-1), { date: '2026-12-08', revenue: 500, orders: 1 });
+  assert.deepStrictEqual(s.byDay.at(-2), { date: '2026-12-07', revenue: 0, orders: 0 });
+});
