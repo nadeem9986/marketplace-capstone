@@ -81,13 +81,16 @@ function createPaymentService({ razorpay, orders, now = () => new Date(), data =
     try { ev = JSON.parse(rawBody); } catch { throw bad('INVALID_JSON', 'Body must be valid JSON'); }
     const eventId = ev.id || `${ev.event}:${JSON.stringify(ev.payload).length}`;
     if (seenEvents.has(eventId)) return { received: true, duplicate: true };
-    seenEvents.add(eventId);
     const pay = ev.payload && ev.payload.payment && ev.payload.payment.entity;
     if (pay) {
       const p = [...payments.values()].find((x) => x.razorpayOrderId === pay.order_id);
       if (p && ev.event === 'payment.captured') await capture(p.orderId, pay.id);
       if (p && ev.event === 'payment.failed' && p.status !== 'paid') { p.status = 'failed'; await orders.markFailed(p.orderId); }
     }
+    // Recorded only once the event has been acted on. Razorpay repeats an event until it
+    // gets a 2xx, and marking it seen first meant a delivery that failed halfway was
+    // remembered as done: the retry came back "duplicate" and the payment was never captured.
+    seenEvents.add(eventId);
     return { received: true };
   }
 
