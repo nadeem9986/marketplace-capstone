@@ -54,6 +54,9 @@ function createPaymentService({ razorpay, orders, now = () => new Date(), data =
     if (p.status === 'paid') return p;
     const o = await orders.markPaid(orderId, razorpayPaymentId);
     p.status = 'paid'; p.razorpayPaymentId = razorpayPaymentId; p.paidAt = now().toISOString();
+    // The order was cancelled while the customer was paying, so the money has to go back.
+    // Flagged here so the refundable list shows it without anyone having to notice it.
+    if (o && o.status === 'cancelled') p.needsRefund = true;
     makeInvoice(o, p);
     return p;
   }
@@ -131,6 +134,7 @@ function createPaymentService({ razorpay, orders, now = () => new Date(), data =
     refunds.set(orderId, [...(refunds.get(orderId) || []), rec]);
     p.refundedPaise = (p.refundedPaise || 0) + amountPaise;
     p.status = p.refundedPaise >= p.amountPaise ? 'refunded' : 'partially_refunded';
+    if (p.status === 'refunded') p.needsRefund = false;
     if (ret) await orders.returnRefunded(returnId, r.id, rec.amount);
     else await orders.markRefunded(orderId, r.id, rec.amount);
     return rec;
