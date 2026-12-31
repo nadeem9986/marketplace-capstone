@@ -2,23 +2,28 @@
 // Business numbers. Pure functions: orders, users and products go in, a report comes out.
 // "Revenue" counts only orders that are paid and not fully refunded; cancelled and returned items are left out, and partial refunds are subtracted.
 const round2 = (n) => Math.round(n * 100) / 100;
-const day = (iso) => String(iso).slice(0, 10);
+// The shop's day, not UTC's. Timestamps are stored in UTC, so an order placed at 00:30 in
+// Bengaluru is 19:00 the previous day in UTC, and a UTC bucket put it in yesterday's revenue
+// while today's column was short. IST is +330 minutes.
+const SHOP_TZ_MINUTES = 330;
+const day = (iso, offsetMinutes = SHOP_TZ_MINUTES) =>
+  new Date(new Date(iso).getTime() + offsetMinutes * 60000).toISOString().slice(0, 10);
 
 function liveLines(order) { return order.items.filter((i) => i.status !== 'cancelled' && i.status !== 'returned'); }
 // What the shop really kept: the order total minus money already refunded (partial refunds for returns).
 const net = (o) => Math.max(0, round2(o.total - (o.refundedAmount || 0)));
 function countsAsSale(order) { return order.paymentStatus === 'paid' && order.refundStatus !== 'refunded'; }
 
-function lastDays(n, now) {
+function lastDays(n, now, offsetMinutes = SHOP_TZ_MINUTES) {
   const out = [];
-  for (let i = n - 1; i >= 0; i--) out.push(new Date(now.getTime() - i * 86400000).toISOString().slice(0, 10));
+  for (let i = n - 1; i >= 0; i--) out.push(day(new Date(now.getTime() - i * 86400000).toISOString(), offsetMinutes));
   return out;
 }
 
-function salesReport(orders, { days = 30, now = new Date() } = {}) {
+function salesReport(orders, { days = 30, now = new Date(), tzOffsetMinutes = SHOP_TZ_MINUTES } = {}) {
   const sales = orders.filter(countsAsSale);
-  const byDayMap = new Map(lastDays(days, now).map((d) => [d, { date: d, revenue: 0, orders: 0 }]));
-  for (const o of sales) { const row = byDayMap.get(day(o.createdAt)); if (row) { row.revenue = round2(row.revenue + net(o)); row.orders += 1; } }
+  const byDayMap = new Map(lastDays(days, now, tzOffsetMinutes).map((d) => [d, { date: d, revenue: 0, orders: 0 }]));
+  for (const o of sales) { const row = byDayMap.get(day(o.createdAt, tzOffsetMinutes)); if (row) { row.revenue = round2(row.revenue + net(o)); row.orders += 1; } }
   const revenue = round2(sales.reduce((t, o) => t + net(o), 0));
   return { totalRevenue: revenue, paidOrders: sales.length, averageOrderValue: sales.length ? round2(revenue / sales.length) : 0, byDay: [...byDayMap.values()] };
 }
