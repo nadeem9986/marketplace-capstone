@@ -203,6 +203,9 @@ function createOrderService({ store, products, now = () => new Date() }) {
     // now would send the goods to a customer who has been refunded, so the seller is stopped
     // here instead of finding out afterwards.
     if (o.refundStatus === 'refunded') throw conflict('REFUNDED', 'This order was refunded in full, so there is nothing to ship.');
+    // A cancelled order can still be paid after the fact (the customer was in the payment
+    // window). Those items are cancelled and their money is going back, so nothing ships.
+    if (o.status === 'cancelled') throw conflict('ORDER_CANCELLED', 'This order was cancelled, so there is nothing to ship.');
     if (!['shipped', 'delivered'].includes(status)) throw bad('INVALID_STATUS', 'Status must be shipped or delivered');
     const movable = mine.filter((i) => ITEM_STEPS[i.status] === status);
     if (movable.length === 0) throw conflict('INVALID_TRANSITION', `Your items cannot move to ${status} now`);
@@ -215,8 +218,17 @@ function createOrderService({ store, products, now = () => new Date() }) {
     const o = store.orders.get(id);
     if (!o) throw notFound('Order not found');
     if (o.paymentStatus === 'paid') return o; // safe to call twice (webhooks repeat)
-    if (o.status === 'cancelled') throw conflict('ORDER_CANCELLED', 'Order was cancelled');
+    // An order can be cancelled while the customer is still in the payment window, and the
+    // money leaves their account anyway. Refusing the payment here lost it: the payment
+    // service could not record a capture, so nothing anywhere showed that this customer had
+    // paid for an order that no longer exists. The payment is recorded and the order asks for
+    // the money back.
+    const cancelled = o.status === 'cancelled';
     o.paymentStatus = 'paid'; o.paymentId = paymentId || null;
+    if (cancelled) {
+      o.refundStatus = 'requested';
+      return touch(o, 'Payment received after the order was cancelled: refund due');
+    }
     for (const i of o.items) if (i.status === 'pending') i.status = 'confirmed';
     return touch(o, 'Payment received');
   }
