@@ -95,3 +95,28 @@ test('a return that is not approved, or is for another order, cannot be refunded
   assert.strictEqual((await app.call('GET', '/order/o1', { token: app.tokens.customer })).body.payment.status, 'paid');
   app.close();
 });
+
+test('a webhook that fails halfway is not swallowed when Razorpay retries it', async () => {
+  // Razorpay repeats an event until it gets a 2xx. The event id used to be recorded before
+  // the work, so a delivery that failed in the middle was remembered as done and the retry
+  // was answered "duplicate": the payment was never captured and nobody was told.
+  const app = await startApp();
+  const c = (await app.start()).body;
+  const ev = captured('ev-retry', c.razorpayOrderId, 'pay_w');
+  const realMarkPaid = app.orders.markPaid;
+  let first = true;
+  app.orders.markPaid = async (id, pid) => { if (first) { first = false; throw new Error('order service down'); } return realMarkPaid(id, pid); };
+
+  try {
+    const failed = await app.webhook(ev);
+    assert.strictEqual(failed.status, 500, 'the first delivery failed');
+    assert.notStrictEqual(app.orders.db.get('o1').paymentStatus, 'paid');
+
+    const retry = await app.webhook(ev);
+    assert.strictEqual(retry.status, 200);
+    assert.notStrictEqual(retry.body.duplicate, true, 'the retry is not thrown away as a duplicate');
+    assert.strictEqual(app.orders.db.get('o1').paymentStatus, 'paid', 'the retry captured the payment');
+  } finally {
+    app.close();
+  }
+});
