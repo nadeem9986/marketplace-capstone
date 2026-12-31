@@ -169,6 +169,12 @@ function createOrderService({ store, products, now = () => new Date() }) {
   const sortNew = (list) => list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const myOrders = async (userId) => sortNew([...store.orders.values()].filter((o) => o.customerId === userId));
 
+  // What the seller is paid for a line: only the copies that stayed. The seller report
+  // already counts this way, and the same goods showing one number on the order and a
+  // smaller one in the report is worse than either number on its own. The lines above
+  // still carry what was ordered, so a return reads as a return.
+  const keptValue = (i) => (i.status === 'cancelled' ? 0 : i.price * (i.qty - (i.returnedQty || 0)));
+
   function sellerView(order, sellerId) {
     const mine = order.items.filter((i) => i.sellerId === sellerId);
     // The refund state travels with the seller's copy of the order. Without it the seller's
@@ -176,7 +182,7 @@ function createOrderService({ store, products, now = () => new Date() }) {
     // screen said why.
     return { id: order.id, number: order.number, status: order.status, paymentStatus: order.paymentStatus, createdAt: order.createdAt,
       refundStatus: order.refundStatus || null, refundedAmount: order.refundedAmount || 0,
-      shippingAddress: order.shippingAddress, items: mine, sellerTotal: round2(mine.reduce((t, i) => t + i.price * i.qty, 0)) };
+      shippingAddress: order.shippingAddress, items: mine, sellerTotal: round2(mine.reduce((t, i) => t + keptValue(i), 0)) };
   }
   async function sellerOrders(sellerId) {
     return sortNew([...store.orders.values()].filter((o) => o.paymentStatus === 'paid' && o.items.some((i) => i.sellerId === sellerId))).map((o) => sellerView(o, sellerId));
