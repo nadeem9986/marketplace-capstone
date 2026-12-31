@@ -28,6 +28,26 @@ test('profile update cannot change role, status or email', async () => {
   close();
 });
 
+test('addresses: the same address saved twice is one address', async () => {
+  const { call, token, close } = await loggedIn();
+  try {
+    const addr = { label: 'Home', line1: '12 MG Road', city: 'Bengaluru', state: 'Karnataka', pincode: '560001' };
+    const first = await call('POST', '/me/addresses', { token, body: addr });
+    // A double tap on Save, and the same address typed with different spacing and case.
+    const second = await call('POST', '/me/addresses', { token, body: addr });
+    const third = await call('POST', '/me/addresses', { token, body: { ...addr, line1: '  12 mg road ' } });
+    assert.strictEqual(second.body.address.id, first.body.address.id);
+    assert.strictEqual(third.body.address.id, first.body.address.id);
+    assert.strictEqual((await call('GET', '/me', { token })).body.user.addresses.length, 1);
+    // A genuinely different address still adds.
+    const other = await call('POST', '/me/addresses', { token, body: { ...addr, line1: '14 MG Road', label: 'Office' } });
+    assert.notStrictEqual(other.body.address.id, first.body.address.id);
+    assert.strictEqual((await call('GET', '/me', { token })).body.user.addresses.length, 2);
+    } finally {
+      close();
+    }
+  });
+
 test('addresses: add, list in /me, validate, delete', async () => {
   const { call, token, close } = await loggedIn();
   const addr = { label: 'Home', line1: '12 MG Road', city: 'Bengaluru', state: 'Karnataka', pincode: '560001' };
