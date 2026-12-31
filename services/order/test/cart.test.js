@@ -60,3 +60,20 @@ test('carts are private per customer, and the cart shows low stock', async () =>
   assert.strictEqual(r.body.items[0].available, 2);
   close();
 });
+
+test('the quantity box refuses more than is in stock, like adding does', async () => {
+  const { call, tokens, add, close } = await startApp();
+  const t = tokens.customer;
+  const r = await add(t, 'gold', 1); // stock 3
+  const id = r.body.items[0].id;
+  // Typing a number the add button would refuse used to be accepted, and the cart held a
+  // quantity that could not be bought until Place order turned it down.
+  const tooMany = await call('PUT', `/cart/items/${id}`, { token: t, body: { qty: 5 } });
+  assert.strictEqual(tooMany.status, 409);
+  assert.strictEqual(tooMany.body.error.code, 'OUT_OF_STOCK');
+  assert.strictEqual((await call('GET', '/cart', { token: t })).body.items[0].qty, 1, 'the line is unchanged');
+  const fits = await call('PUT', `/cart/items/${id}`, { token: t, body: { qty: 3 } });
+  assert.strictEqual(fits.status, 200);
+  assert.strictEqual(fits.body.items[0].qty, 3);
+  close();
+});
