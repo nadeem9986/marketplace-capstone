@@ -87,6 +87,15 @@ function createUserService({ store, jwtSecret, tokenSeconds = 3600 }) {
     if (!/^\d{6}$/.test(String(address.pincode))) throw bad('INVALID_ADDRESS', 'Pincode must be 6 digits');
     const user = await store.findById(id);
     if (!user) throw notFound('User not found');
+    // A double tap on Save used to add the same address twice, so checkout offered two
+    // identical rows and the customer had to guess which one was real. The address that
+    // is already saved is the answer to the second tap.
+    const same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+    const saved = user.addresses.find((a) =>
+      same(a.line1, address.line1) && same(a.line2, address.line2)
+      && same(a.city, address.city) && same(a.state, address.state)
+      && same(a.pincode, address.pincode));
+    if (saved) return saved;
     const entry = {
       id: crypto.randomUUID(),
       label: String(address.label || 'Home').slice(0, 30),
