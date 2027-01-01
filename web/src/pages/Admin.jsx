@@ -91,6 +91,11 @@ function Users() {
 }
 
 const SETTING_FIELDS = [['taxPercent', 'Tax (%)'], ['shippingFlat', 'Shipping charge (Rs)'], ['freeShippingOver', 'Free shipping over (Rs)'], ['commissionPercent', 'Platform commission (%)'], ['returnWindowDays', 'Return window (days)']];
+// The same ranges the order service enforces. A blank field used to be sent as 0 and the
+// service accepts 0 for every one of these, so clearing the tax box quietly set tax to
+// nothing on every order after it, and clearing the free-shipping box made shipping free
+// for everyone.
+const SETTING_RULES = { taxPercent: [0, 50], shippingFlat: [0, 5000], freeShippingOver: [0, 1e7], commissionPercent: [0, 60], returnWindowDays: [0, 90] };
 function Settings() {
   const [form, setForm] = useState(null);
   const [error, setError] = useState(null);
@@ -98,7 +103,17 @@ function Settings() {
   useEffect(() => { api('/orders/settings').then((r) => setForm(r.settings)).catch(setError); }, []);
   async function save(e) {
     e.preventDefault(); setError(null); setSaved(false);
-    const body = Object.fromEntries(SETTING_FIELDS.map(([k]) => [k, Number(form[k])]));
+    const body = {};
+    for (const [k, label] of SETTING_FIELDS) {
+      const raw = String(form[k] ?? '').trim();
+      const n = Number(raw);
+      const [lo, hi] = SETTING_RULES[k];
+      if (raw === '' || !Number.isFinite(n) || n < lo || n > hi) {
+        setError({ message: `${label} must be a number from ${lo} to ${hi}. Nothing was saved.` });
+        return;
+      }
+      body[k] = n;
+    }
     try { const r = await api('/orders/settings', { method: 'PUT', body }); setForm(r.settings); setSaved(true); } catch (err) { setError(err); }
   }
   if (!form) return <><ErrorNote error={error} /><p>Loading…</p></>;
