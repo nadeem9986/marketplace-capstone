@@ -110,6 +110,18 @@ describe('returns', () => {
     await waitFor(() => expect(sent).toEqual({ decision: 'approve', note: 'Sorry' }));
   });
 
+  it('a seller who already agreed is not asked again while the other seller decides', async () => {
+    backend({
+      'GET /api/users/me': () => [200, { user: seller }],
+      'GET /api/orders/returns/mine': () => [200, { returns: [ret({ sellerIds: ['s1', 's2'], sellerDecisions: { s1: 'approve' } })] }],
+    });
+    open('/seller/returns');
+    await waitFor(() => screen.getByText('RET-0001'));
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reject' })).toBeNull();
+    expect(screen.getByText('You agreed. Waiting for the other seller.')).toBeTruthy();
+  });
+
   it('admin approves, then the refund is requested for that return', async () => {
     const calls = [];
     backend({
