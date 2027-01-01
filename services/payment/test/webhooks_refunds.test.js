@@ -120,3 +120,19 @@ test('a webhook that fails halfway is not swallowed when Razorpay retries it', a
     app.close();
   }
 });
+
+test('two captured payments without an event id are both applied', async () => {
+  const app = await startApp();
+  const a = (await app.start('o1')).body;
+  const b = (await app.start('o2')).body;
+  // Razorpay sends an event id, and the fallback is what tells two events apart when it does
+  // not. That fallback was the body's length, and two captured payments are always the same
+  // shape, so the second customer's payment came back "duplicate" and their order stayed unpaid.
+  const ev = (rzOrder, rzPay) => ({ event: 'payment.captured', payload: { payment: { entity: { id: rzPay, order_id: rzOrder } } } });
+  const first = await app.webhook(ev(a.razorpayOrderId, 'pay_one'));
+  const second = await app.webhook(ev(b.razorpayOrderId, 'pay_two'));
+  assert.strictEqual(first.status, 200);
+  assert.notStrictEqual(second.body.duplicate, true);
+  assert.strictEqual(app.orders.db.get('o2').paymentStatus, 'paid');
+  app.close();
+});
