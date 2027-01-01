@@ -100,6 +100,25 @@ describe('payment', () => {
   });
 });
 
+describe('the customer order list', () => {
+  it('says when the money is coming back, so a cancelled order is not just a price', async () => {
+    const line = { id: 'i1', name: 'Pan', qty: 1, status: 'cancelled', price: 300 };
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/orders': () => [200, { orders: [
+        { id: 'o1', number: 'ORD-1', status: 'cancelled', paymentStatus: 'paid', total: 300, refundStatus: 'requested', refundedAmount: 0, createdAt: '2026-12-30T10:00:00Z', items: [line] },
+        { id: 'o2', number: 'ORD-2', status: 'delivered', paymentStatus: 'paid', total: 500, createdAt: '2026-12-29T10:00:00Z', items: [{ ...line, id: 'i2', status: 'delivered', price: 500 }] },
+      ] }],
+    });
+    open('/orders');
+    await waitFor(() => expect(screen.getByText('ORD-1')).toBeTruthy());
+    expect(screen.getByText(/Refund requested/)).toBeTruthy();
+    // The order that needs no refund says nothing about one.
+    const plain = screen.getByText('ORD-2').closest('li');
+    expect(plain.textContent).not.toMatch(/Refund/);
+  });
+});
+
 describe('a token that has expired', () => {
   it('drops the signed-in name instead of leaving every page failing', async () => {
     backend({
