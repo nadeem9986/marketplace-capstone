@@ -62,6 +62,9 @@ function createSupportService({ now = () => new Date(), tickets = new Map() } = 
       if (!t.assignedTo) { t.assignedTo = user.sub; t.assignedName = user.name || user.email || 'Support'; t.status = 'in_progress'; }
     } else if (t.status === 'resolved') {
       t.status = t.assignedTo ? 'in_progress' : 'open'; // the customer wrote again: reopen
+      // The note the ticket was closed with came off the page with the closing: a reopened
+      // ticket was still showing a green "Resolution: ..." above its open messages.
+      t.resolution = null;
     }
     const m = pushMessage(t, user, text);
     touch(t);
