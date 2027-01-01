@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api, tokenStore } from './api.js';
+import { api, tokenStore, SESSION_ENDED } from './api.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -11,6 +11,14 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!tokenStore.get()) return;
     api('/users/me').then((r) => setUser(r.user)).catch(() => tokenStore.clear()).finally(() => setLoading(false));
+  }, []);
+
+  // A 401 anywhere means the token the page was using is gone. The header has to say so, or
+  // the person sees their own name while every page answers "not signed in".
+  useEffect(() => {
+    const end = () => setUser(null);
+    window.addEventListener(SESSION_ENDED, end);
+    return () => window.removeEventListener(SESSION_ENDED, end);
   }, []);
 
   const login = useCallback(async (email, password) => {
