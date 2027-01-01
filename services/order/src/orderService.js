@@ -332,6 +332,9 @@ function createOrderService({ store, products, now = () => new Date() }) {
       })(),
       goodsAmount: round2(lines.reduce((x, l) => x + l.item.price * l.qty, 0)),
       reason, images, status: 'requested', sellerNote: '', adminNote: '',
+      // One return can hold items from more than one seller, and each of them has to agree
+      // before any money goes back. This is who has decided so far.
+      sellerDecisions: {},
       createdAt: t, updatedAt: t, history: [{ at: t, status: 'requested', note: 'Customer asked to return' }] };
     for (const { item } of lines) item.returnId = ret.id;
     store.returns.set(ret.id, ret);
@@ -351,13 +354,36 @@ function createOrderService({ store, products, now = () => new Date() }) {
   const myReturns = async (user) => returnsList().filter((r) => (user.role === 'seller' ? r.sellerIds.includes(user.sub) : r.customerId === user.sub));
   const allReturns = async () => returnsList();
 
+  // Returns written before each seller's own decision was kept: whatever the status says is
+  // what every seller in it was taken to have said.
+  function decisionsOf(r) {
+    if (!r.sellerDecisions) {
+      r.sellerDecisions = {};
+      if (r.status !== 'requested') {
+        for (const s of r.sellerIds) r.sellerDecisions[s] = r.status === 'seller_rejected' ? 'reject' : 'approve';
+      }
+    }
+    return r.sellerDecisions;
+  }
   async function sellerDecide(user, id, { decision, note }) {
     const r = store.returns.get(id);
     if (!r || !r.sellerIds.includes(user.sub)) throw notFound('Return not found');
-    if (r.status !== 'requested') throw conflict('ALREADY_REVIEWED', 'You already reviewed this return');
+    // A return that already went to the admin is closed to sellers, but one that is waiting
+    // on another seller is not: each seller in it gets their own say.
+    if (!['requested', 'seller_approved', 'seller_rejected'].includes(r.status)) throw conflict('ALREADY_REVIEWED', 'This return was already decided');
+    const decisions = decisionsOf(r);
+    if (decisions[user.sub]) throw conflict('ALREADY_REVIEWED', 'You already reviewed this return');
     if (!['approve', 'reject'].includes(decision)) throw bad('INVALID_DECISION', 'decision must be approve or reject');
+    decisions[user.sub] = decision;
     r.sellerNote = String(note || '').slice(0, 300);
-    return stamp(r, decision === 'approve' ? 'seller_approved' : 'seller_rejected', `Seller ${decision === 'approve' ? 'agreed' : 'refused'}${r.sellerNote ? ': ' + r.sellerNote : ''}`);
+    // Every seller in the return has to agree before it reaches the admin: one seller's yes
+    // used to send the whole return on, and the other seller's goods were refunded without
+    // them ever seeing it. One refusal holds it, as it did for a single seller.
+    const refused = r.sellerIds.some((s) => decisions[s] === 'reject');
+    const waiting = r.sellerIds.filter((s) => !decisions[s]).length;
+    const status = refused ? 'seller_rejected' : waiting === 0 ? 'seller_approved' : 'requested';
+    const said = `Seller ${decision === 'approve' ? 'agreed' : 'refused'}${r.sellerNote ? ': ' + r.sellerNote : ''}`;
+    return stamp(r, status, waiting && !refused ? `${said} (waiting for ${waiting} more seller${waiting > 1 ? 's' : ''})` : said);
   }
   async function adminDecide(user, id, { decision, note }) {
     const r = store.returns.get(id);
