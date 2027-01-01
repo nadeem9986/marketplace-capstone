@@ -69,4 +69,19 @@ describe('a saved product says so', () => {
     await waitFor(() => expect(screen.getByText(/saved/i)).toBeTruthy());
     expect(screen.getByText('Blue Shirt')).toBeTruthy();
   });
+
+  it('a remove that fails says why instead of doing nothing', async () => {
+    let listed = [product];
+    mockBackend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/products/wishlist': () => [200, { products: listed }],
+      // The server says the product is not on the list after all.
+      'DELETE /api/products/wishlist/p1': () => [404, { error: { code: 'NOT_FOUND', message: 'Not in your wishlist' } }],
+    });
+    shell('/wishlist');
+    await waitFor(() => expect(screen.getByText('Blue Shirt')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
+    await waitFor(() => expect(screen.getByText(/Not in your wishlist/)).toBeTruthy());
+    listed = [];
+  });
 });
