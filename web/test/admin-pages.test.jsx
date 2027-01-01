@@ -55,6 +55,25 @@ describe('admin', () => {
     expect(calls).toEqual(['approve']);
   });
 
+  it('refuses to save a settings form with a blank field instead of sending zero', async () => {
+    let sent = null;
+    const settings = { taxPercent: 18, shippingFlat: 50, freeShippingOver: 999, commissionPercent: 10, returnWindowDays: 7 };
+    backend({
+      'GET /api/users/me': () => [200, { user: admin }],
+      'GET /api/support/analytics/report': () => [200, { report }],
+      'GET /api/orders/settings': () => [200, { settings }],
+      'PUT /api/orders/settings': (u, o) => { sent = JSON.parse(o.body); return [200, { settings: sent }]; },
+    });
+    open('/admin');
+    fireEvent.click(await screen.findByRole('button', { name: 'Platform settings' }));
+    // A blank tax box used to be sent as 0, which the order service accepts: every order after
+    // that would charge no tax at all.
+    fireEvent.change(await screen.findByLabelText(/Tax \(%\)/), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+    await waitFor(() => expect(screen.getByText(/Tax \(%\) must be a number/)).toBeTruthy());
+    expect(sent).toBeNull();
+  });
+
   it('saves platform settings as numbers', async () => {
     let sent;
     const settings = { taxPercent: 18, shippingFlat: 50, freeShippingOver: 999, commissionPercent: 10, returnWindowDays: 7 };
