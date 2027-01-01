@@ -48,6 +48,33 @@ describe('support chat', () => {
     expect(posted).toEqual({ subject: 'Late order', message: 'Where is it?', type: 'support' });
   });
 
+  it('a second tap while the ticket is being created does not open a second one', async () => {
+    const posted = [];
+    let release;
+    const pending = new Promise((resolve) => { release = resolve; });
+    vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => {
+      const method = opts.method || 'GET';
+      if (method === 'GET' && url === '/api/users/me') return { ok: true, status: 200, json: async () => ({ user: customer }) };
+      if (method === 'GET' && url === '/api/support/tickets') return { ok: true, status: 200, json: async () => ({ tickets: [] }) };
+      if (method === 'POST' && url === '/api/support/tickets') {
+        posted.push(JSON.parse(opts.body));
+        await pending; // still in flight while the second tap lands
+        return { ok: true, status: 201, json: async () => ({ ticket: { ...sum(), messages: [msg()] } }) };
+      }
+      return { ok: false, status: 404, json: async () => ({ error: { code: 'NOT_FOUND', message: `no mock for ${method} ${url}` } }) };
+    }));
+    open('/support');
+    fireEvent.change(await screen.findByLabelText(/Subject/), { target: { value: 'Late order' } });
+    fireEvent.change(screen.getByLabelText(/What is the problem/), { target: { value: 'Where is it?' } });
+    const button = screen.getByRole('button', { name: 'Start chat' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    release();
+    await act(async () => { await pending; });
+    expect(posted).toHaveLength(1);
+  });
+
   it('shows history, receives a live reply, and sends over the socket', async () => {
     backend({
       'GET /api/users/me': () => [200, { user: customer }],
