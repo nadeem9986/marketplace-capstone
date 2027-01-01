@@ -82,7 +82,11 @@ function createPaymentService({ razorpay, orders, now = () => new Date(), data =
     if (!razorpay.verifyWebhook(rawBody, signature)) throw forbidden('BAD_SIGNATURE', 'Webhook signature is not valid');
     let ev;
     try { ev = JSON.parse(rawBody); } catch { throw bad('INVALID_JSON', 'Body must be valid JSON'); }
-    const eventId = ev.id || `${ev.event}:${JSON.stringify(ev.payload).length}`;
+    // Razorpay sends an event id. When one is missing the body itself is the identity: the
+    // fallback used to be the event name plus the body's length, and two captured payments are
+    // always the same shape, so the second customer's payment was answered "duplicate" and
+    // their order was never marked paid while their money had gone.
+    const eventId = ev.id || crypto.createHash('sha256').update(rawBody).digest('hex');
     if (seenEvents.has(eventId)) return { received: true, duplicate: true };
     const pay = ev.payload && ev.payload.payment && ev.payload.payment.entity;
     if (pay) {
