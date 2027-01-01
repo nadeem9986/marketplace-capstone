@@ -58,6 +58,14 @@ export default function OrderDetail() {
           <dt>Shipping</dt><dd>{order.shipping === 0 ? 'Free' : money(order.shipping)}</dd><dt><strong>Total</strong></dt><dd><strong>{money(order.total)}</strong></dd>
         </dl>
       )}
+      {order.total === undefined && order.sellerTotal !== undefined && (
+        <dl className="summary">
+          {/* A seller's copy of an order carries no order total - that number is the shop's.
+              What it does carry is sellerTotal: what this seller is paid for the lines that
+              stayed, the same figure the incoming-orders list and the seller report show. */}
+          <dt><strong>Your share</strong></dt><dd><strong>{money(order.sellerTotal)}</strong></dd>
+        </dl>
+      )}
       {order.shippingAddress && <p>Ship to: {order.shippingAddress.line1}, {order.shippingAddress.city}, {order.shippingAddress.state} {order.shippingAddress.pincode}</p>}
       {order.refundStatus && (
         <p className="refund-line">
