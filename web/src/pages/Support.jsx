@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { api } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -16,6 +16,11 @@ export function Support() {
   const [subject, setSubject] = useState(params.get('orderId') ? 'Help with my order' : '');
   const [message, setMessage] = useState('');
   const [complaint, setComplaint] = useState(false);
+  // A second tap while the first request is still out opened a second ticket: the server has
+  // no reason to refuse two, so the support queue got the same problem twice. The ref holds
+  // the guard for taps that arrive before React has re-rendered the disabled button.
+  const [busy, setBusy] = useState(false);
+  const starting = useRef(false);
   const load = () => api('/support/tickets').then((r) => setTickets(r.tickets)).catch(setError);
   useEffect(() => { if (user) load(); }, [user]);
   useLive(!!user, (ev) => { if (ev.type !== 'hello') load(); });
@@ -23,8 +28,10 @@ export function Support() {
   if (!user) return <p><Link to="/login">Log in</Link> to contact support.</p>;
   const seller = user.role === 'seller';
   async function start(e) {
-    e.preventDefault(); setError(null);
-    try { const r = await api('/support/tickets', { method: 'POST', body: { subject, message, orderId: params.get('orderId') || undefined, type: seller || complaint ? 'dispute' : 'support' } }); nav(`/support/${r.ticket.id}`); } catch (err) { setError(err); }
+    e.preventDefault();
+    if (starting.current) return;
+    starting.current = true; setBusy(true); setError(null);
+    try { const r = await api('/support/tickets', { method: 'POST', body: { subject, message, orderId: params.get('orderId') || undefined, type: seller || complaint ? 'dispute' : 'support' } }); nav(`/support/${r.ticket.id}`); } catch (err) { setError(err); } finally { starting.current = false; setBusy(false); }
   }
   return (
     <div>
@@ -36,7 +43,7 @@ export function Support() {
         <label>Subject <input value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={120} required /></label>
         <label>What is the problem? <textarea value={message} onChange={(e) => setMessage(e.target.value)} maxLength={2000} required rows={4} /></label>
         {!seller && <label><input type="checkbox" checked={complaint} onChange={(e) => setComplaint(e.target.checked)} /> This is a formal complaint (a dispute for the admin team)</label>}
-        <button type="submit">{seller ? 'Open dispute' : 'Start chat'}</button>
+        <button type="submit" disabled={busy}>{seller ? 'Open dispute' : 'Start chat'}</button>
       </form>
       <h2>Your chats</h2>
       {tickets && tickets.length === 0 && <p>No chats yet.</p>}
