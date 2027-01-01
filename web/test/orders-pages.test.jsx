@@ -103,20 +103,24 @@ describe('payment', () => {
 describe('a seller opening one order', () => {
   it('sees the money that is theirs and no broken figure when part of it was refunded', async () => {
     const seller = { id: 's1', name: 'Ravi', role: 'seller' };
-    const item = { id: 'i1', name: 'Gold Watch', qty: 1, status: 'returned', sellerId: 's1', price: 5000 };
+    const kept = { id: 'i1', name: 'Gold Watch', qty: 1, status: 'delivered', sellerId: 's1', price: 5000 };
+    const sentBack = { id: 'i2', name: 'Pan', qty: 1, status: 'returned', sellerId: 's1', price: 1000 };
     backend({
       'GET /api/users/me': () => [200, { user: seller }],
       'GET /api/orders/o1': () => [200, { order: {
-        id: 'o1', number: 'ORD-1', status: 'delivered', paymentStatus: 'paid', items: [item],
-        sellerTotal: 5000, refundStatus: 'partial', refundedAmount: 500,
+        id: 'o1', number: 'ORD-1', status: 'delivered', paymentStatus: 'paid', items: [kept, sentBack],
+        // What the server sends: only the lines that stayed, so the pan is not in it.
+        sellerTotal: 5000, refundStatus: 'partial', refundedAmount: 1000,
         shippingAddress: { city: 'Bengaluru', pincode: '560001' },
       } }],
     });
     open('/orders/o1', seller);
     await waitFor(() => expect(screen.getByText('ORD-1')).toBeTruthy());
     // A seller's copy of an order has no order total - it is the shop's number, not theirs -
-    // so the refund line must not print "of ₹NaN".
+    // so the refund line must not print "of ₹NaN", and the page has to say what they are
+    // paid: the net figure the list and the report use.
     expect(document.body.textContent).not.toMatch(/NaN/);
+    expect(screen.getByText('Your share').closest('dt').nextElementSibling.textContent).toBe('₹5,000.00');
   });
 });
 
