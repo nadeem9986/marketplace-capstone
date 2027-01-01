@@ -88,7 +88,9 @@ export default function OrderDetail() {
       {order.history && (<><h2>History</h2><ul>{order.history.map((h, i) => <li key={i}>{new Date(h.at).toLocaleString()}: {statusLabel[h.status]} {h.note && <span className="muted">({h.note})</span>}</li>)}</ul></>)}
       {notice && <p className="note-ok">{notice}</p>}
       {canPay && <button onClick={pay} disabled={paying}>{paying ? 'Processing…' : `Pay ${money(order.total)}`}</button>}
-      {order.paymentStatus === 'paid' && <p><Link to={`/orders/${id}/invoice`}>View invoice</Link></p>}
+      {/* The invoice endpoint is the customer's (or an admin's). A seller's copy of an order has
+          no order total, and offering them the link only led to a "not yours" error. */}
+      {order.paymentStatus === 'paid' && order.total !== undefined && <p><Link to={`/orders/${id}/invoice`}>View invoice</Link></p>}
       {order.customerId === user.id && <p><Link to={`/support?orderId=${order.id}`}>Chat with support about this order</Link></p>}
       {order.customerId === user.id && <ReturnForm order={order} onDone={load} />}
       {cancellable && <button onClick={cancel}>Cancel order</button>}
