@@ -13,7 +13,14 @@ export default function Wishlist() {
 
   if (loading) return <p>Loading…</p>;
   if (!user) return <p><Link to="/login">Log in</Link> to see your wishlist.</p>;
-  async function remove(id) { await api(`/products/wishlist/${id}`, { method: 'DELETE' }); load(); }
+  // A remove that fails said nothing at all: the row stayed and the person could not tell
+  // whether the tap had registered. Say what went wrong, and read the list back either way,
+  // because the server may have removed it and failed on the way out.
+  async function remove(id) {
+    setError(null);
+    try { await api(`/products/wishlist/${id}`, { method: 'DELETE' }); } catch (err) { setError(err); }
+    load();
+  }
   return (
     <div>
       <h1>Your wishlist</h1>
