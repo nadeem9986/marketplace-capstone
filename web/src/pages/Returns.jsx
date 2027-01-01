@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api, money } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -33,6 +33,12 @@ export function ReturnForm({ order, onDone }) {
   const [images, setImages] = useState('');
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState('');
+  // A second tap while the request was out asked for the same return twice. The server refuses
+  // the second with "a return was already requested", so the person saw an error after a
+  // return that had in fact gone through. The ref holds the guard for taps that land before
+  // React has re-rendered the disabled button.
+  const [busy, setBusy] = useState(false);
+  const sending = useRef(false);
   const left = (i) => i.qty - (i.returnedQty || 0);
   const eligible = order.items.filter((i) => i.status === 'delivered' && left(i) > 0);
   if (eligible.length === 0) return null;
@@ -45,14 +51,17 @@ export function ReturnForm({ order, onDone }) {
   const taxRate = order.subtotal > 0 ? order.tax / order.subtotal : 0;
   const refundFor = (item, qty) => item.price * qty * (1 + taxRate);
   async function submit(e) {
-    e.preventDefault(); setError(null); setNotice('');
+    e.preventDefault();
+    if (sending.current) return;
+    setError(null); setNotice('');
     const items = eligible.filter((i) => picked[i.id]).map((i) => ({ itemId: i.id, qty: qtyOf(i) }));
     if (items.length === 0) { setError({ message: 'Pick at least one item to send back.' }); return; }
     const links = images.split(/\s+/).filter(Boolean);
+    sending.current = true; setBusy(true);
     try {
       await api(`/orders/${order.id}/returns`, { method: 'POST', body: { items, reason, images: links } });
       setNotice('Return requested. The seller will review it.'); setPicked({}); setHowMany({}); setReason(''); setImages(''); if (onDone) onDone();
-    } catch (err) { setError(err); }
+    } catch (err) { setError(err); } finally { sending.current = false; setBusy(false); }
   }
   return (
     <form onSubmit={submit} className="form">
@@ -73,7 +82,7 @@ export function ReturnForm({ order, onDone }) {
       <label>Photo links (optional, up to 3, separated by spaces) <input value={images} onChange={(e) => setImages(e.target.value)} placeholder="https://..." /></label>
       <ErrorNote error={error} />
       {notice && <p className="note-ok">{notice}</p>}
-      <button type="submit">Request return</button>
+      <button type="submit" disabled={busy}>Request return</button>
     </form>
   );
 }
