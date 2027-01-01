@@ -207,3 +207,15 @@ test('one seller refusing holds the whole return, even after the other agreed', 
   assert.strictEqual((await app.call('PUT', `/returns/${r.id}/admin`, { token: app.tokens.admin, body: { decision: 'approve' } })).body.return.status, 'approved');
   app.close();
 });
+
+test('a return gives back the tax that was charged, not the rate in the settings today', async () => {
+  const app = await startApp();
+  const o = await delivered(app);
+  // The shop moves to a lower tax rate after this order was paid and delivered.
+  await app.call('PUT', '/settings', { token: app.tokens.admin, body: { taxPercent: 5 } });
+  const r = (await ask(app, o, [pan(o).id])).body.return;
+  // 600 of pans, at the 18% that was charged on them when they were bought.
+  assert.strictEqual(r.goodsAmount, 600);
+  assert.strictEqual(r.amount, 708);
+  app.close();
+});
