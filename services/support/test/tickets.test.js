@@ -66,3 +66,16 @@ test('stats count tickets by status for staff only', async () => {
   assert.strictEqual((await app.call('GET', '/stats', { token: app.tokens.cust })).status, 403);
   app.close();
 });
+
+test('a ticket the customer reopens does not keep the note it was closed with', async () => {
+  const app = await startApp();
+  const t = (await app.open(app.tokens.cust)).body.ticket;
+  await app.call('POST', `/tickets/${t.id}/resolve`, { token: app.tokens.agent, body: { note: 'Sent a replacement' } });
+  // The customer writes again, which reopens it. The old resolution stayed on the ticket, so
+  // the page showed a green "Resolution: Sent a replacement" above a ticket that was open.
+  await app.call('POST', `/tickets/${t.id}/messages`, { token: app.tokens.cust, body: { text: 'It never arrived' } });
+  const got = (await app.call('GET', `/tickets/${t.id}`, { token: app.tokens.cust })).body.ticket;
+  assert.strictEqual(got.status, 'in_progress');
+  assert.strictEqual(got.resolution, null);
+  app.close();
+});
