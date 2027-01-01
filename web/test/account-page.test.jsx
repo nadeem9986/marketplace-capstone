@@ -54,6 +54,24 @@ describe('account page', () => {
     expect(put).toEqual({ name: 'Asha Rao', phone: '9999999999', preferences: { orderEmails: true, offers: true } });
   });
 
+  it('saving the same address twice leaves one row on the page', async () => {
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      // The service answers with the address it already holds, as it does for a repeat save.
+      'POST /api/users/me/addresses': () => [201, { address: { id: 'a1', label: 'Home', line1: '12 MG Road', line2: '', city: 'Bengaluru', state: 'KA', pincode: '560001' } }],
+    });
+    open();
+    await screen.findByText('Home');
+    fireEvent.change(screen.getByLabelText('Address line 1'), { target: { value: '12 MG Road' } });
+    fireEvent.change(screen.getByLabelText('City'), { target: { value: 'Bengaluru' } });
+    fireEvent.change(screen.getByLabelText('State'), { target: { value: 'KA' } });
+    fireEvent.change(screen.getByLabelText('Pincode'), { target: { value: '560001' } });
+    fireEvent.click(screen.getByText('Add address'));
+    await waitFor(() => expect(screen.getByText('Address added.')).toBeTruthy());
+    fireEvent.click(screen.getByText('Add address'));
+    await waitFor(() => expect(screen.getAllByLabelText('Remove Home address')).toHaveLength(1));
+  });
+
   it('adds an address and removes it again', async () => {
     let posted; let removed;
     backend({
