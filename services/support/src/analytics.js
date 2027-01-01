@@ -101,7 +101,10 @@ function customerReport(orders, users, { days = 30, now = new Date() } = {}) {
 // One seller's own view: only their lines count, and revenue is the lines' value (not the whole order).
 function sellerDashboard(orders, sellerId, { now = new Date() } = {}) {
   const mine = orders.map((o) => ({ ...o, items: o.items.filter((i) => i.sellerId === sellerId) })).filter((o) => o.items.length)
-    .map((o) => ({ ...o, refundedAmount: 0, total: round2(liveLines(o).reduce((t, i) => t + i.price * i.qty, 0)) }));
+    // The seller's own figure for the order: the copies that stayed, the same rule the summary
+    // and the product table use. Counting a returned copy here made the daily chart disagree
+    // with the revenue above it.
+    .map((o) => ({ ...o, refundedAmount: 0, total: round2(liveLines(o).reduce((t, i) => t + i.price * (i.qty - (i.returnedQty || 0)), 0)) }));
   return {
     summary: sellerReport(orders, sellerId)[0] || { sellerId, revenue: 0, units: 0, orders: 0, delivered: 0, fulfillmentRate: 0 },
     sales: salesReport(mine, { now }),
