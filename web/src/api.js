@@ -7,6 +7,11 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+// Fired when the server says the token is no longer good. The token is dropped here, and
+// whoever holds the signed-in user in state listens for this: without it the page kept the
+// name in the header and every request after the first 401 failed, until a reload.
+export const SESSION_ENDED = 'marketplace:session-ended';
+
 export class ApiError extends Error {
   constructor(status, code, message) { super(message); this.status = status; this.code = code; }
 }
@@ -25,7 +30,7 @@ export async function api(path, { method = 'GET', body, auth = true } = {}) {
   let data = null;
   try { data = await res.json(); } catch { /* empty or not JSON */ }
   if (!res.ok) {
-    if (res.status === 401) tokenStore.clear();
+    if (res.status === 401) { tokenStore.clear(); window.dispatchEvent(new Event(SESSION_ENDED)); }
     const e = (data && data.error) || {};
     throw new ApiError(res.status, e.code || 'ERROR', e.message || `Request failed (${res.status})`);
   }
