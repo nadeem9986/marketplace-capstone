@@ -61,6 +61,34 @@ describe('returns', () => {
     await waitFor(() => screen.getByText(/return window has closed/));
   });
 
+  it('a second tap while the return is being sent does not ask for it twice', async () => {
+    const posted = [];
+    let release;
+    const pending = new Promise((resolve) => { release = resolve; });
+    vi.stubGlobal('fetch', vi.fn(async (url, opts = {}) => {
+      const method = opts.method || 'GET';
+      if (method === 'GET' && url === '/api/users/me') return { ok: true, status: 200, json: async () => ({ user: customer }) };
+      if (method === 'GET' && url === '/api/orders/o1') return { ok: true, status: 200, json: async () => ({ order }) };
+      if (method === 'POST' && url === '/api/orders/o1/returns') {
+        posted.push(JSON.parse(opts.body));
+        await pending; // still in flight while the second tap lands
+        return { ok: true, status: 201, json: async () => ({ return: ret() }) };
+      }
+      return { ok: false, status: 404, json: async () => ({ error: { code: 'NOT_FOUND', message: `no mock for ${method} ${url}` } }) };
+    }));
+    open('/orders/o1');
+    await waitFor(() => screen.getByText('Return items'));
+    fireEvent.click(screen.getByLabelText(/Pan/));
+    fireEvent.change(screen.getByLabelText(/Why are you returning/), { target: { value: 'Arrived damaged' } });
+    const button = screen.getByRole('button', { name: 'Request return' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(posted).toHaveLength(1));
+    release();
+    await waitFor(() => screen.getByText(/Return requested/));
+    expect(posted).toHaveLength(1);
+  });
+
   it('customer sees their returns with status', async () => {
     backend({ 'GET /api/users/me': () => [200, { user: customer }], 'GET /api/orders/returns/mine': () => [200, { returns: [ret({ status: 'refunded' })] }] });
     open('/returns');
