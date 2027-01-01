@@ -100,6 +100,21 @@ describe('payment', () => {
   });
 });
 
+describe('a token that has expired', () => {
+  it('drops the signed-in name instead of leaving every page failing', async () => {
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/orders': () => [401, { error: { code: 'UNAUTHORIZED', message: 'Not signed in' } }],
+    });
+    open('/orders');
+    await waitFor(() => expect(screen.getByText('Log out')).toBeTruthy());
+    // The orders call answers 401: the token is gone, so the header has to stop claiming a
+    // signed-in customer.
+    await waitFor(() => expect(screen.getAllByText('Log in').length).toBeGreaterThan(0));
+    expect(screen.queryByText('Log out')).toBeNull();
+  });
+});
+
 describe('a seller opening one order', () => {
   it('sees the money that is theirs and no broken figure when part of it was refunded', async () => {
     const seller = { id: 's1', name: 'Ravi', role: 'seller' };
