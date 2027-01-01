@@ -109,3 +109,14 @@ test('sales: a late-evening order lands on the shop day it was placed', () => {
   assert.deepStrictEqual(s.byDay.at(-1), { date: '2026-12-08', revenue: 500, orders: 1 });
   assert.deepStrictEqual(s.byDay.at(-2), { date: '2026-12-07', revenue: 0, orders: 0 });
 });
+
+test('a seller dashboard counts the copies that stayed, in the chart as well as the total', () => {
+  // Three sold at 100, one came back. The summary and the product table already counted two;
+  // the daily chart counted three, so the two figures on the same screen disagreed.
+  const part = order({ id: 'p', createdAt: '2026-12-07T04:00:00Z', total: 300, items: [line({ price: 100, qty: 3, returnedQty: 1 })] });
+  const d = a.sellerDashboard([part], 's1', { now: NOW });
+  assert.strictEqual(d.summary.revenue, 200);
+  assert.strictEqual(d.topProducts[0].units, 2);
+  const charted = d.sales.byDay.reduce((t, r) => t + r.revenue, 0);
+  assert.strictEqual(charted, 200, 'the chart adds up to what the summary says');
+});
