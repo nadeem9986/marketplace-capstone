@@ -100,6 +100,26 @@ describe('payment', () => {
   });
 });
 
+describe('a seller opening one order', () => {
+  it('sees the money that is theirs and no broken figure when part of it was refunded', async () => {
+    const seller = { id: 's1', name: 'Ravi', role: 'seller' };
+    const item = { id: 'i1', name: 'Gold Watch', qty: 1, status: 'returned', sellerId: 's1', price: 5000 };
+    backend({
+      'GET /api/users/me': () => [200, { user: seller }],
+      'GET /api/orders/o1': () => [200, { order: {
+        id: 'o1', number: 'ORD-1', status: 'delivered', paymentStatus: 'paid', items: [item],
+        sellerTotal: 5000, refundStatus: 'partial', refundedAmount: 500,
+        shippingAddress: { city: 'Bengaluru', pincode: '560001' },
+      } }],
+    });
+    open('/orders/o1', seller);
+    await waitFor(() => expect(screen.getByText('ORD-1')).toBeTruthy());
+    // A seller's copy of an order has no order total - it is the shop's number, not theirs -
+    // so the refund line must not print "of ₹NaN".
+    expect(document.body.textContent).not.toMatch(/NaN/);
+  });
+});
+
 describe('seller incoming orders', () => {
   it('offers no ship step on an order that was refunded, and says why', async () => {
     const seller = { id: 's1', name: 'Ravi', role: 'seller' };
