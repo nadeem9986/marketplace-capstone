@@ -49,7 +49,12 @@ export default function Account() {
     setError(null); setSaved('');
     try {
       const r = await api('/users/me/addresses', { method: 'POST', body: address });
-      setMe((m) => ({ ...m, addresses: [...(m.addresses || []), r.address] }));
+      // The user service answers with the address it already holds when the same one is saved
+      // twice, so appending blindly put the same row on the page twice.
+      setMe((m) => {
+        const list = m.addresses || [];
+        return { ...m, addresses: list.some((a) => a.id === r.address.id) ? list : [...list, r.address] };
+      });
       setAddress(blankAddress);
       setSaved('Address added.');
     } catch (err) { setError(err); }
