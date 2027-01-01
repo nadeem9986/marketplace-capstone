@@ -66,7 +66,12 @@ export default function OrderDetail() {
           {order.refundStatus === 'refunded'
             ? `Refunded in full: ${money(order.refundedAmount)} back to you.`
             : order.refundStatus === 'partial'
-              ? `Partly refunded: ${money(order.refundedAmount)} of ${money(order.total)} back so far.`
+              // A seller's copy of an order has no order total in it - that number is the
+              // shop's, not theirs - so there is nothing to compare against and the line
+              // read "of ₹NaN".
+              ? (order.total === undefined
+                ? `Partly refunded: ${money(order.refundedAmount)} back so far.`
+                : `Partly refunded: ${money(order.refundedAmount)} of ${money(order.total)} back so far.`)
               : order.refundStatus === 'requested'
                 ? 'Refund requested. The money goes back once the shop and the platform approve it.'
                 : `Refund: ${order.refundStatus}`}
