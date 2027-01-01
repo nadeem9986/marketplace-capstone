@@ -126,16 +126,23 @@ export function SellerReturns() {
       <ErrorNote error={error} />
       {list && list.length === 0 && <p>No return requests for your products.</p>}
       <ul className="lines">
-        {(list || []).map((r) => (
-          <ReturnRow key={r.id} r={r}>
-            {r.status === 'requested' && (
-              <div>
-                <input aria-label={`Note for ${r.number}`} placeholder="Note (optional)" value={notes[r.id] || ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} />
-                <button onClick={() => decide(r, 'approve')}>Approve</button> <button onClick={() => decide(r, 'reject')}>Reject</button>
-              </div>
-            )}
-          </ReturnRow>
-        ))}
+        {(list || []).map((r) => {
+          // A return can hold items from more than one seller, and it stays open until all of
+          // them answer. The seller who already agreed was shown the buttons again and got
+          // "You already reviewed this return" for pressing one.
+          const mine = r.sellerDecisions && r.sellerDecisions[user.id];
+          return (
+            <ReturnRow key={r.id} r={r}>
+              {!mine && r.status === 'requested' && (
+                <div>
+                  <input aria-label={`Note for ${r.number}`} placeholder="Note (optional)" value={notes[r.id] || ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} />
+                  <button onClick={() => decide(r, 'approve')}>Approve</button> <button onClick={() => decide(r, 'reject')}>Reject</button>
+                </div>
+              )}
+              {mine && r.status === 'requested' && <p className="muted">You agreed. Waiting for the other seller.</p>}
+            </ReturnRow>
+          );
+        })}
       </ul>
     </div>
   );
