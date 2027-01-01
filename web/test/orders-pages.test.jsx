@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from '../src/App.jsx';
 import { AuthProvider } from '../src/auth.jsx';
@@ -116,6 +116,31 @@ describe('the customer order list', () => {
     // The order that needs no refund says nothing about one.
     const plain = screen.getByText('ORD-2').closest('li');
     expect(plain.textContent).not.toMatch(/Refund/);
+  });
+});
+
+describe('the invoice link', () => {
+  it('is offered to the customer who paid and not to a seller, whose copy is not theirs to open', async () => {
+    const seller = { id: 's1', name: 'Ravi', role: 'seller' };
+    const item = { id: 'i1', name: 'Gold Watch', qty: 1, status: 'confirmed', sellerId: 's1', price: 5000 };
+    const paid = { id: 'o1', number: 'ORD-1', status: 'confirmed', paymentStatus: 'paid', items: [item], createdAt: '2026-12-30T10:00:00Z' };
+    backend({
+      'GET /api/users/me': () => [200, { user: customer }],
+      'GET /api/orders/o1': () => [200, { order: { ...paid, subtotal: 5000, tax: 900, shipping: 0, total: 5900 } }],
+    });
+    open('/orders/o1');
+    await waitFor(() => expect(screen.getByText('ORD-1')).toBeTruthy());
+    expect(screen.getByText('View invoice')).toBeTruthy();
+    cleanup();
+
+    backend({
+      'GET /api/users/me': () => [200, { user: seller }],
+      // What the order service sends a seller: their lines and their figure, no order total.
+      'GET /api/orders/o1': () => [200, { order: { ...paid, sellerTotal: 5000 } }],
+    });
+    open('/orders/o1', seller);
+    await waitFor(() => expect(screen.getByText('ORD-1')).toBeTruthy());
+    expect(screen.queryByText('View invoice')).toBeNull();
   });
 });
 
