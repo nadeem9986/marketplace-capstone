@@ -328,7 +328,12 @@ function createOrderService({ store, products, now = () => new Date() }) {
       // customer who sends goods back should not pay tax on goods they no longer have.
       amount: (() => {
         const goods = round2(lines.reduce((x, l) => x + l.item.price * l.qty, 0));
-        return round2(goods + (goods * store.settings.taxPercent) / 100);
+        // The tax that comes back is the tax that was charged on these lines, not the rate the
+        // shop is asking today: an order paid at 18% keeps its 18% when the rate later moves to
+        // 5%, and the customer is not handed back less than they paid. The order page already
+        // shows the figure this way, so the promise and the refund now agree.
+        const charged = o.subtotal > 0 ? o.tax / o.subtotal : 0;
+        return round2(goods + goods * charged);
       })(),
       goodsAmount: round2(lines.reduce((x, l) => x + l.item.price * l.qty, 0)),
       reason, images, status: 'requested', sellerNote: '', adminNote: '',
