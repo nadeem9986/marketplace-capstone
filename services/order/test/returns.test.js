@@ -173,3 +173,37 @@ test('the seller sees the same money as the report: a returned line is not their
   assert.strictEqual((await view(app.tokens.seller)).sellerTotal, 5000);
   app.close();
 });
+
+test('a return holding two sellers\' items waits for both of them before the money goes back', async () => {
+  const app = await startApp();
+  const o = await delivered(app);
+  const r = (await ask(app, o, [pan(o).id, gold(o).id])).body.return;
+  assert.deepStrictEqual([...r.sellerIds].sort(), ['seller-1', 'seller-2']);
+  const decide = (token, body) => app.call('PUT', `/returns/${r.id}/seller`, { token, body });
+  const decideAdmin = (body) => app.call('PUT', `/returns/${r.id}/admin`, { token: app.tokens.admin, body });
+  // The pans are seller-2's, the watch is seller-1's. One of them agreeing is not both.
+  const first = await decide(app.tokens.seller2, { decision: 'approve', note: 'Sorry about the pan' });
+  assert.strictEqual(first.status, 200);
+  assert.strictEqual(first.body.return.status, 'requested');
+  // Nothing may be refunded while a seller in this return has not looked at it.
+  const early = await decideAdmin({ decision: 'approve' });
+  assert.strictEqual(early.status, 409);
+  assert.strictEqual(early.body.error.code, 'NOT_READY');
+  // One seller agreeing twice is still one seller.
+  assert.strictEqual((await decide(app.tokens.seller2, { decision: 'approve' })).body.error.code, 'ALREADY_REVIEWED');
+  const second = await decide(app.tokens.seller, { decision: 'approve' });
+  assert.strictEqual(second.body.return.status, 'seller_approved');
+  assert.strictEqual((await decideAdmin({ decision: 'approve' })).body.return.status, 'approved');
+  app.close();
+});
+
+test('one seller refusing holds the whole return, even after the other agreed', async () => {
+  const app = await startApp();
+  const o = await delivered(app);
+  const r = (await ask(app, o, [pan(o).id, gold(o).id])).body.return;
+  await app.call('PUT', `/returns/${r.id}/seller`, { token: app.tokens.seller2, body: { decision: 'approve' } });
+  const no = await app.call('PUT', `/returns/${r.id}/seller`, { token: app.tokens.seller, body: { decision: 'reject', note: 'Watch was fine' } });
+  assert.strictEqual(no.body.return.status, 'seller_rejected');
+  assert.strictEqual((await app.call('PUT', `/returns/${r.id}/admin`, { token: app.tokens.admin, body: { decision: 'approve' } })).body.return.status, 'approved');
+  app.close();
+});
