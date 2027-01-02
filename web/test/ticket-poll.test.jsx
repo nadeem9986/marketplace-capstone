@@ -49,3 +49,26 @@ describe('a ticket with no live socket', () => {
     expect(screen.getAllByText('Where is it?').length).toBe(1);
   });
 });
+
+describe('a socket that drops and comes back', () => {
+  it('reads the conversation again on reconnect, so a reply sent while it was down shows up', async () => {
+    const sockets = [];
+    class FakeSocket {
+      constructor() { this.readyState = 0; sockets.push(this); }
+      send() {}
+      close() { this.readyState = 3; if (this.onclose) this.onclose(); }
+    }
+    vi.stubGlobal('WebSocket', FakeSocket);
+    render(<MemoryRouter><TicketChat id="t1" user={customer} /></MemoryRouter>);
+    await act(async () => { await Promise.resolve(); });
+    // the line comes up, then drops
+    await act(async () => { sockets[0].readyState = 1; sockets[0].onopen(); });
+    await act(async () => { sockets[0].onclose(); });
+    // support answers while there is no socket at all
+    messages = [...messages, msg('m2', 'Sent while the line was down.')];
+    // and the line comes back: no poll has run in between
+    await act(async () => { sockets[sockets.length - 1].readyState = 1; sockets[sockets.length - 1].onopen(); });
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByText('Sent while the line was down.')).toBeTruthy();
+  });
+});
