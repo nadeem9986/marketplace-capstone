@@ -32,6 +32,16 @@ describe('api', () => {
     await expect(api('/x')).rejects.toMatchObject({ status: 401, code: 'UNAUTHORIZED', message: 'Login required' });
     expect(tokenStore.get()).toBeNull();
   });
+  it('gives up on a request that never answers instead of leaving the page waiting', async () => {
+    // A server that takes the request and never replies: fetch itself has no timeout.
+    vi.stubGlobal('fetch', vi.fn((url, opts) => new Promise((resolve, reject) => {
+      if (opts && opts.signal) opts.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'TimeoutError' })));
+    })));
+    const err = await api('/x', { timeoutMs: 30 }).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err.code).toBe('TIMEOUT');
+  });
+
   it('explains network failures', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('down')));
     const err = await api('/x').catch((e) => e);
