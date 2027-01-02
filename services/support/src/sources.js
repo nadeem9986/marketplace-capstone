@@ -2,10 +2,15 @@
 // Where the analytics numbers come from: the other services (reads only).
 const { HttpError } = require('./errors');
 
-function createSources({ orderUrl, userUrl, productUrl, internalKey }) {
+function createSources({ orderUrl, userUrl, productUrl, internalKey, timeoutMs = 8000 }) {
   async function get(base, path, headers) {
     let res;
-    try { res = await fetch(base + path, { headers }); } catch { throw new HttpError(503, 'SERVICE_DOWN', 'A service needed for reports is not reachable'); }
+    try {
+      // fetch has no timeout of its own. A service that accepts the connection and then says
+      // nothing left the admin's dashboard loading for as long as the socket lived, so a hung
+      // upstream looked like a slow report. A timeout makes it the error it is.
+      res = await fetch(base + path, { headers, signal: AbortSignal.timeout(timeoutMs) });
+    } catch { throw new HttpError(503, 'SERVICE_DOWN', 'A service needed for reports is not reachable'); }
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new HttpError(502, 'SOURCE_ERROR', (data && data.error && data.error.message) || 'A service needed for reports failed');
     return data;
