@@ -59,3 +59,22 @@ test('a failing source gives a clear error, not a crash', async () => {
   assert.strictEqual(r.status, 503);
   app.close();
 });
+
+test('a source that accepts the connection and never answers fails the report instead of hanging it', async () => {
+  const http = require('node:http');
+  const { createSources } = require('../src/sources');
+  // A server that takes the request and never replies: the shape of a hung upstream.
+  const silent = http.createServer(() => {});
+  await new Promise((r) => silent.listen(0, r));
+  const base = `http://127.0.0.1:${silent.address().port}`;
+  const hung = createSources({ orderUrl: base, userUrl: base, productUrl: base, internalKey: 'k', timeoutMs: 200 });
+  const app = await start({ ...hung });
+  const t0 = Date.now();
+  const r = await app.get('/analytics/report', app.tok('a1', 'admin'));
+  const took = Date.now() - t0;
+  assert.strictEqual(r.status, 503);
+  assert.strictEqual(r.body.error.code, 'SERVICE_DOWN');
+  assert.ok(took < 5000, `the report took ${took}ms; it should give up at the timeout`);
+  silent.closeAllConnections(); silent.close();
+  app.close();
+});
