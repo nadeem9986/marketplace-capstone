@@ -109,3 +109,23 @@ describe('a picture from the seller computer', () => {
     await waitFor(() => expect(document.querySelector('textarea[name=images]').value).toBe('/api/products/images/img1'));
   });
 });
+
+describe('a blank stock box', () => {
+  it('is refused instead of saving the product as out of stock', async () => {
+    const calls = [];
+    backend({
+      'GET /api/users/me': () => [200, { user: seller }],
+      'GET /api/products/seller/mine': () => [200, { products: [pan] }],
+      'GET /api/products/categories': () => [200, { categories }],
+      'PUT /api/products/p1': (u, o) => { calls.push(JSON.parse(o.body)); return [200, { product: pan }]; },
+    });
+    open();
+    await waitFor(() => screen.getByText('Frying Pan'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]);
+    const stock = await screen.findByDisplayValue('8');
+    fireEvent.change(stock, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => screen.getByText(/Stock must be a whole number/));
+    expect(calls).toEqual([]);
+  });
+});
