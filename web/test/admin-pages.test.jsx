@@ -55,6 +55,23 @@ describe('admin', () => {
     expect(calls).toEqual(['approve']);
   });
 
+  it("does not offer to deactivate the admin's own account, which the server refuses", async () => {
+    backend({
+      'GET /api/users/me': () => [200, { user: admin }],
+      'GET /api/support/analytics/report': () => [200, { report }],
+      'GET /api/users/users': () => [200, { users: [
+        { id: 'a1', name: 'Admin', email: 'a@x.com', role: 'admin', status: 'active' },
+        { id: 'c1', name: 'Asha', email: 'asha@x.com', role: 'customer', status: 'active' },
+      ] }],
+    });
+    open('/admin');
+    fireEvent.click(await screen.findByRole('button', { name: 'Users and sellers' }));
+    await waitFor(() => screen.getByText('Asha'));
+    // only the other account can be deactivated; the admin's own row says so instead
+    expect(screen.getAllByRole('button', { name: 'Deactivate' }).length).toBe(1);
+    expect(screen.getByText('This is you')).toBeTruthy();
+  });
+
   it('refuses to save a settings form with a blank field instead of sending zero', async () => {
     let sent = null;
     const settings = { taxPercent: 18, shippingFlat: 50, freeShippingOver: 999, commissionPercent: 10, returnWindowDays: 7 };
