@@ -25,6 +25,16 @@ export default function TicketChat({ id, user }) {
     } else if (ev.type === 'error') setError({ message: ev.message });
   });
 
+  // A reply that landed while the line was down is not replayed when it comes back, so the
+  // conversation is read once each time the socket opens. Without this the chat sat on the
+  // messages from before the drop until the page was reloaded.
+  useEffect(() => {
+    if (!connected) return;
+    api(`/support/tickets/${id}`)
+      .then((r) => setTicket((prev) => (!prev || (r.ticket.messages || []).length !== (prev.messages || []).length ? r.ticket : prev)))
+      .catch(() => {});
+  }, [connected, id]);
+
   // No socket (a static host will not carry the upgrade), so ask for the conversation every few
   // seconds instead. Only the message list is compared: a longer list means something arrived.
   useEffect(() => {
