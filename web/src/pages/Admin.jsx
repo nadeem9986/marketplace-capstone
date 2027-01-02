@@ -62,6 +62,9 @@ function Dashboard() {
 }
 
 function Users() {
+  // The server refuses to let an admin change their own status, so the button on their own row
+  // could only ever produce an error. It is not offered there.
+  const { user: me } = useAuth();
   const [users, setUsers] = useState(null);
   const [error, setError] = useState(null);
   const load = () => api('/users/users').then((r) => setUsers(r.users)).catch(setError);
@@ -79,8 +82,9 @@ function Users() {
               <td>{u.name}</td><td>{u.email}</td><td>{u.role}</td><td>{u.status}</td>
               <td>
                 {u.role === 'seller' && u.status === 'pending_approval' && <button onClick={() => run(`/users/sellers/${u.id}/approve`, 'POST')}>Approve seller</button>}
-                {u.status === 'active' && <button onClick={() => run(`/users/users/${u.id}/status`, 'PATCH', { status: 'deactivated' })}>Deactivate</button>}
-                {u.status === 'deactivated' && <button onClick={() => run(`/users/users/${u.id}/status`, 'PATCH', { status: 'active' })}>Activate</button>}
+                {u.status === 'active' && u.id !== (me && me.id) && <button onClick={() => run(`/users/users/${u.id}/status`, 'PATCH', { status: 'deactivated' })}>Deactivate</button>}
+                {u.status === 'deactivated' && u.id !== (me && me.id) && <button onClick={() => run(`/users/users/${u.id}/status`, 'PATCH', { status: 'active' })}>Activate</button>}
+                {u.id === (me && me.id) && <span className="muted">This is you</span>}
               </td>
             </tr>
           ))}
