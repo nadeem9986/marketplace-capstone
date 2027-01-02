@@ -75,7 +75,17 @@ export default function SellerProducts() {
     const body = { name: f.get('name'), price: Number(f.get('price')) };
     const links = String(f.get('images') || '').split(/\s+/).filter(Boolean);
     if (links.length) body.images = links.slice(0, 8);
-    if (!p.variants || p.variants.length === 0) body.stock = Number(f.get('stock'));
+    if (!p.variants || p.variants.length === 0) {
+      // An empty stock box became 0, which took the product off sale without a word. 0 is a
+      // real number a seller may want, so an empty box is refused instead of guessed at.
+      const raw = String(f.get('stock') ?? '').trim();
+      const n = Number(raw);
+      if (raw === '' || !Number.isFinite(n) || n < 0 || !Number.isInteger(n)) {
+        setError({ message: 'Stock must be a whole number, 0 or more. Nothing was saved.' });
+        return;
+      }
+      body.stock = n;
+    }
     try {
       await api(`/products/${p.id}`, { method: 'PUT', body });
       setEditing(null);
